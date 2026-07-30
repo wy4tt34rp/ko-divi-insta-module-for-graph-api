@@ -1,0 +1,32 @@
+=== KO: Divi Insta Module for Graph API ===
+Contributors: ko
+Tags: divi, divi 5, instagram
+Requires at least: 6.8
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+
+A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
+
+== Description ==
+
+Adds the KO: Divi Insta Module for Graph API module to Divi 5. The published
+page is rendered on the server from a configured Instagram professional
+account. Feed data is cached, and the access token is never sent to the
+browser.
+
+Configuration is available under Tools > KO: Divi Insta Module for Graph API.
+
+For production, define these values in wp-config.php or the hosting
+environment:
+
+define( 'KO_DIVI_INSTA_GRAPH_USER_ID', 'the-instagram-business-account-id' );
+define( 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN', 'the-page-access-token' );
+
+The settings screen can also store either value. Constants always take
+precedence. The plugin ships without an account ID or token.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial public release.

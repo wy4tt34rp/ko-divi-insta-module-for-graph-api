@@ -1,0 +1,377 @@
+<?php
+/**
+ * Native Divi 5 Instagram feed module.
+ *
+ * @package KODiviInstaModuleForGraphAPI
+ */
+
+namespace KO\DiviInstaModuleForGraphAPI;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use ET\Builder\Framework\DependencyManagement\Interfaces\DependencyInterface;
+use ET\Builder\FrontEnd\BlockParser\BlockParserStore;
+use ET\Builder\FrontEnd\Module\Style;
+use ET\Builder\Packages\Module\Module;
+use ET\Builder\Packages\Module\Options\Element\ElementClassnames;
+use ET\Builder\Packages\Module\Options\Element\ElementComponents;
+use ET\Builder\Packages\ModuleLibrary\ModuleRegistration;
+
+/**
+ * Registers and renders the KO: Divi Insta Module for Graph API module.
+ */
+class Instagram_Feed_Module implements DependencyInterface {
+	/**
+	 * Load the module after WordPress initializes.
+	 *
+	 * @return void
+	 */
+	public function load() {
+		add_action( 'init', array( self::class, 'register_module' ) );
+	}
+
+	/**
+	 * Register the generated Divi module metadata.
+	 *
+	 * @return void
+	 */
+	public static function register_module() {
+		ModuleRegistration::register_module(
+			KO_DIVI_INSTA_GRAPH_MODULE_JSON_PATH . 'instagram-feed/',
+			array(
+				'render_callback' => array( self::class, 'render_callback' ),
+			)
+		);
+	}
+
+	/**
+	 * Add Divi's standard module decoration classes.
+	 *
+	 * @param array $args Callback arguments.
+	 * @return void
+	 */
+	public static function module_classnames( $args ) {
+		$args['classnamesInstance']->add(
+			ElementClassnames::classnames(
+				array(
+					'attrs' => $args['attrs']['module']['decoration'] ?? array(),
+				)
+			)
+		);
+	}
+
+	/**
+	 * Add Divi interaction and transition script data.
+	 *
+	 * @param array $args Callback arguments.
+	 * @return void
+	 */
+	public static function module_script_data( $args ) {
+		$args['elements']->script_data(
+			array(
+				'attrName' => 'module',
+			)
+		);
+	}
+
+	/**
+	 * Render standard Divi styles and the feed's responsive CSS variables.
+	 *
+	 * @param array $args Callback arguments.
+	 * @return void
+	 */
+	public static function module_styles( $args ) {
+		$attrs    = $args['attrs'] ?? array();
+		$elements = $args['elements'];
+
+		$custom_properties = array(
+			array( 'attr' => 'columns', 'property' => '--ko-divi-insta-graph-columns' ),
+			array( 'attr' => 'horizontalGap', 'property' => '--ko-divi-insta-graph-horizontal-gap' ),
+			array( 'attr' => 'verticalGap', 'property' => '--ko-divi-insta-graph-vertical-gap' ),
+			array( 'attr' => 'cardRadius', 'property' => '--ko-divi-insta-graph-card-radius' ),
+		);
+
+		$advanced_styles = array_map(
+			static function( $definition ) use ( $attrs ) {
+				return array(
+					'componentName' => 'divi/common',
+					'props'         => array(
+						'attr'     => $attrs['layoutOptions']['advanced'][ $definition['attr'] ] ?? array(),
+						'property' => $definition['property'],
+					),
+				);
+			},
+			$custom_properties
+		);
+
+		Style::add(
+			array(
+				'id'            => $args['id'],
+				'name'          => $args['name'],
+				'orderIndex'    => $args['orderIndex'],
+				'storeInstance' => $args['storeInstance'],
+				'styles'        => array(
+					$elements->style(
+						array(
+							'attrName'   => 'module',
+							'styleProps' => array(
+								'disabledOn' => array(
+									'disabledModuleVisibility' => $args['settings']['disabledModuleVisibility'] ?? null,
+								),
+							),
+						)
+					),
+					$elements->style(
+						array(
+							'attrName'   => 'layoutOptions',
+							'styleProps' => array(
+								'advancedStyles' => $advanced_styles,
+							),
+						)
+					),
+					$elements->style( array( 'attrName' => 'caption' ) ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Read a desktop setting without errors when builder data is partial.
+	 *
+	 * @param array  $attrs   Module attributes.
+	 * @param array  $path    Attribute path.
+	 * @param mixed  $default Default value.
+	 * @return mixed
+	 */
+	private static function desktop_value( $attrs, $path, $default = '' ) {
+		$value = $attrs;
+
+		foreach ( $path as $key ) {
+			if ( ! is_array( $value ) || ! array_key_exists( $key, $value ) ) {
+				return $default;
+			}
+			$value = $value[ $key ];
+		}
+
+		if ( is_array( $value ) && isset( $value['desktop']['value'] ) ) {
+			$value = $value['desktop']['value'];
+		}
+
+		return is_scalar( $value ) ? $value : $default;
+	}
+
+	/**
+	 * Read an on/off module setting.
+	 *
+	 * @param array $attrs   Module attributes.
+	 * @param array $path    Attribute path.
+	 * @param bool  $default Default value.
+	 * @return bool
+	 */
+	private static function toggle_value( $attrs, $path, $default = false ) {
+		$value = self::desktop_value( $attrs, $path, $default ? 'on' : 'off' );
+		return 'on' === $value;
+	}
+
+	/**
+	 * Return parent module context required by Divi.
+	 *
+	 * @param \WP_Block $block Current parsed block.
+	 * @return array
+	 */
+	private static function parent_context( $block ) {
+		$parent = BlockParserStore::get_parent(
+			$block->parsed_block['id'],
+			$block->parsed_block['storeInstance']
+		);
+
+		if ( ! is_object( $parent ) ) {
+			return array(
+				'attrs' => array(),
+				'id'    => '',
+				'name'  => '',
+			);
+		}
+
+		return array(
+			'attrs' => $parent->attrs ?? array(),
+			'id'    => $parent->id ?? '',
+			'name'  => $parent->blockName ?? '',
+		);
+	}
+
+	/**
+	 * Build a concise accessible link label.
+	 *
+	 * @param array $item Normalized Instagram item.
+	 * @return string
+	 */
+	private static function post_label( $item ) {
+		$timestamp = isset( $item['timestamp'] ) ? strtotime( (string) $item['timestamp'] ) : false;
+
+		if ( $timestamp ) {
+			return sprintf(
+				/* translators: %s is the Instagram post date. */
+				__( 'View Instagram post from %s', 'ko-divi-insta-module-for-graph-api' ),
+				wp_date( get_option( 'date_format' ), $timestamp )
+			);
+		}
+
+		return __( 'View Instagram post', 'ko-divi-insta-module-for-graph-api' );
+	}
+
+	/**
+	 * Render one linked Instagram card.
+	 *
+	 * @param array $item          Normalized Instagram item.
+	 * @param bool  $show_captions Whether captions are visible.
+	 * @param bool  $new_tab       Whether links open a new tab.
+	 * @return string
+	 */
+	private static function render_card( $item, $show_captions, $new_tab ) {
+		$image_url = isset( $item['image_url'] ) ? esc_url( $item['image_url'] ) : '';
+		$permalink = isset( $item['permalink'] ) ? esc_url( $item['permalink'] ) : '';
+		$caption   = isset( $item['caption'] ) ? (string) $item['caption'] : '';
+
+		if ( '' === $image_url || '' === $permalink ) {
+			return '';
+		}
+
+		$target = $new_tab ? ' target="_blank" rel="noopener noreferrer"' : '';
+		$label  = self::post_label( $item );
+		$media  = sprintf(
+			'<span class="ko_divi_insta_graph__media"><img src="%s" alt="" loading="lazy" decoding="async"></span>',
+			$image_url
+		);
+
+		$caption_html = '';
+		if ( $show_captions && '' !== trim( $caption ) ) {
+			$caption_html = sprintf(
+				'<span class="ko_divi_insta_graph__caption">%s</span>',
+				esc_html( wp_html_excerpt( trim( wp_strip_all_tags( $caption ) ), 220, '...' ) )
+			);
+		}
+
+		return sprintf(
+			'<a class="ko_divi_insta_graph__card" role="listitem" href="%1$s"%2$s aria-label="%3$s">%4$s%5$s</a>',
+			$permalink,
+			$target,
+			esc_attr( $label ),
+			$media,
+			$caption_html
+		);
+	}
+
+	/**
+	 * Render the live feed markup or a safe status message.
+	 *
+	 * @param array $attrs Module attributes.
+	 * @return string
+	 */
+	private static function render_feed( $attrs ) {
+		$post_count = absint(
+			self::desktop_value(
+				$attrs,
+				array( 'feedOptions', 'advanced', 'postCount' ),
+				'3'
+			)
+		);
+		$post_count = max( 1, min( 12, $post_count ) );
+
+		$show_captions = self::toggle_value(
+			$attrs,
+			array( 'feedOptions', 'advanced', 'showCaptions' ),
+			false
+		);
+		$new_tab       = self::toggle_value(
+			$attrs,
+			array( 'feedOptions', 'advanced', 'openNewTab' ),
+			true
+		);
+		$aria_label    = self::desktop_value(
+			$attrs,
+			array( 'feedOptions', 'advanced', 'ariaLabel' ),
+			__( 'Latest Instagram posts', 'ko-divi-insta-module-for-graph-api' )
+		);
+		$aspect_ratio  = self::desktop_value(
+			$attrs,
+			array( 'layoutOptions', 'advanced', 'aspectRatio' ),
+			'portrait'
+		);
+		$ratios        = array( 'portrait', 'four-five', 'square', 'landscape' );
+		$aspect_ratio  = in_array( $aspect_ratio, $ratios, true ) ? $aspect_ratio : 'portrait';
+
+		$result = Instagram_API::get_feed( $post_count );
+		$items  = ! is_wp_error( $result ) && isset( $result['items'] ) && is_array( $result['items'] )
+			? array_slice( $result['items'], 0, $post_count )
+			: array();
+
+		if ( empty( $items ) ) {
+			$message = current_user_can( 'manage_options' )
+				? __( 'No Instagram media is available. Check Tools > KO: Divi Insta Module for Graph API.', 'ko-divi-insta-module-for-graph-api' )
+				: __( 'Instagram posts are temporarily unavailable.', 'ko-divi-insta-module-for-graph-api' );
+
+			return sprintf(
+				'<div class="ko_divi_insta_graph__state" role="status">%s</div>',
+				esc_html( $message )
+			);
+		}
+
+		$cards = array_map(
+			static function( $item ) use ( $show_captions, $new_tab ) {
+				return self::render_card( $item, $show_captions, $new_tab );
+			},
+			$items
+		);
+		$cards = implode( '', array_filter( $cards ) );
+
+		return sprintf(
+			'<div class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%1$s" role="list" aria-label="%2$s">%3$s</div>',
+			esc_attr( $aspect_ratio ),
+			esc_attr( $aria_label ),
+			$cards
+		);
+	}
+
+	/**
+	 * Divi front-end render callback.
+	 *
+	 * @param array     $attrs    Module attributes.
+	 * @param string    $content  Existing child content.
+	 * @param \WP_Block $block    Parsed Divi block.
+	 * @param object    $elements Divi element renderer.
+	 * @return string
+	 */
+	public static function render_callback( $attrs, $content, $block, $elements ) {
+		$parent = self::parent_context( $block );
+
+		return Module::render(
+			array(
+				'orderIndex'          => $block->parsed_block['orderIndex'],
+				'storeInstance'       => $block->parsed_block['storeInstance'],
+				'id'                  => $block->parsed_block['id'],
+				'name'                => $block->block_type->name,
+				'moduleCategory'      => $block->block_type->category,
+				'moduleClassName'     => 'ko_divi_insta_graph',
+				'attrs'               => $attrs,
+				'elements'            => $elements,
+				'classnamesFunction'  => array( self::class, 'module_classnames' ),
+				'scriptDataComponent' => array( self::class, 'module_script_data' ),
+				'stylesComponent'     => array( self::class, 'module_styles' ),
+				'parentAttrs'         => $parent['attrs'],
+				'parentId'            => $parent['id'],
+				'parentName'          => $parent['name'],
+				'children'            => ElementComponents::component(
+					array(
+						'attrs'         => $attrs['module']['decoration'] ?? array(),
+						'id'            => $block->parsed_block['id'],
+						'orderIndex'    => $block->parsed_block['orderIndex'],
+						'storeInstance' => $block->parsed_block['storeInstance'],
+					)
+				) . self::render_feed( $attrs ),
+			)
+		);
+	}
+}

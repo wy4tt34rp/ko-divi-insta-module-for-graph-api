@@ -1,0 +1,363 @@
+<?php
+/**
+ * Capability-gated Instagram connection settings.
+ *
+ * @package KODiviInstaModuleForGraphAPI
+ */
+
+namespace KO\DiviInstaModuleForGraphAPI;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Provides the Tools settings screen and protected admin actions.
+ */
+final class Instagram_Admin {
+	/**
+	 * Tools page slug.
+	 */
+	private const PAGE_SLUG = 'ko-divi-insta-module-for-graph-api';
+
+	/**
+	 * Required capability.
+	 */
+	private const CAPABILITY = 'manage_options';
+
+	/**
+	 * Prevent duplicate hook registration.
+	 *
+	 * @var bool
+	 */
+	private static $initialized = false;
+
+	/**
+	 * Register the admin hooks.
+	 */
+	public static function init(): void {
+		if ( self::$initialized ) {
+			return;
+		}
+
+		self::$initialized = true;
+
+		add_action( 'admin_init', array( self::class, 'ensure_option' ) );
+		add_action( 'admin_menu', array( self::class, 'add_tools_page' ) );
+		add_action( 'admin_notices', array( self::class, 'render_token_refresh_notice' ) );
+		add_action( 'admin_post_ko_divi_insta_graph_save_settings', array( self::class, 'handle_save_settings' ) );
+		add_action( 'admin_post_ko_divi_insta_graph_test_connection', array( self::class, 'handle_test_connection' ) );
+		add_action( 'admin_post_ko_divi_insta_graph_clear_cache', array( self::class, 'handle_clear_cache' ) );
+	}
+
+	/**
+	 * Create the settings option with autoload disabled.
+	 */
+	public static function ensure_option(): void {
+		Instagram_API::ensure_option_exists();
+	}
+
+	/**
+	 * Register a page under Tools.
+	 */
+	public static function add_tools_page(): void {
+		add_management_page(
+			__( 'KO: Divi Insta Module for Graph API', 'ko-divi-insta-module-for-graph-api' ),
+			__( 'KO: Divi Insta Module for Graph API', 'ko-divi-insta-module-for-graph-api' ),
+			self::CAPABILITY,
+			self::PAGE_SLUG,
+			array( self::class, 'render_page' )
+		);
+	}
+
+	/**
+	 * Warn administrators when Meta has rejected the configured token.
+	 */
+	public static function render_token_refresh_notice(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			return;
+		}
+
+		$health = Instagram_API::get_health_status();
+
+		if ( empty( $health['needs_refresh'] ) ) {
+			return;
+		}
+
+		$url = add_query_arg(
+			array( 'page' => self::PAGE_SLUG ),
+			admin_url( 'tools.php' )
+		);
+
+		printf(
+			'<div class="notice notice-error"><p><strong>%1$s</strong> %2$s <a href="%3$s">%4$s</a></p></div>',
+			esc_html__( 'The Instagram access token needs attention.', 'ko-divi-insta-module-for-graph-api' ),
+			esc_html__( 'Meta rejected the current access token. Refresh it to keep the Instagram feed current.', 'ko-divi-insta-module-for-graph-api' ),
+			esc_url( $url ),
+			esc_html__( 'Review the connection', 'ko-divi-insta-module-for-graph-api' )
+		);
+	}
+
+	/**
+	 * Render the settings and connection tools.
+	 */
+	public static function render_page(): void {
+		self::require_capability();
+
+		$token_from_constant = Instagram_API::uses_access_token_constant();
+		$id_from_constant    = Instagram_API::uses_user_id_constant();
+		$has_token           = $token_from_constant || Instagram_API::has_saved_access_token();
+		$health              = Instagram_API::get_health_status();
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'KO: Divi Insta Module for Graph API', 'ko-divi-insta-module-for-graph-api' ); ?></h1>
+			<p>
+				<?php esc_html_e( 'Connect the Divi module to an Instagram Business Account. Credentials are used only for server-side Graph API requests.', 'ko-divi-insta-module-for-graph-api' ); ?>
+			</p>
+
+			<?php self::render_notice(); ?>
+
+			<p>
+				<strong><?php esc_html_e( 'Connection status:', 'ko-divi-insta-module-for-graph-api' ); ?></strong>
+				<?php
+				if ( ! empty( $health['needs_refresh'] ) ) {
+					esc_html_e( 'Token refresh required.', 'ko-divi-insta-module-for-graph-api' );
+				} elseif ( ! empty( $health['last_success_at'] ) ) {
+					printf(
+						/* translators: %s is the localized date and time of the last successful check. */
+						esc_html__( 'Last verified %s.', 'ko-divi-insta-module-for-graph-api' ),
+						esc_html(
+							wp_date(
+								get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
+								$health['last_success_at']
+							)
+						)
+					);
+				} elseif ( $has_token ) {
+					esc_html_e( 'Token saved but not yet verified.', 'ko-divi-insta-module-for-graph-api' );
+				} else {
+					esc_html_e( 'Not connected.', 'ko-divi-insta-module-for-graph-api' );
+				}
+				?>
+			</p>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="ko_divi_insta_graph_save_settings" />
+				<?php wp_nonce_field( 'ko_divi_insta_graph_save_settings' ); ?>
+
+				<table class="form-table" role="presentation">
+					<tbody>
+						<tr>
+							<th scope="row">
+								<label for="ko-divi-insta-graph-user-id"><?php esc_html_e( 'Instagram User ID', 'ko-divi-insta-module-for-graph-api' ); ?></label>
+							</th>
+							<td>
+								<input
+									id="ko-divi-insta-graph-user-id"
+									name="ig_user_id"
+									type="text"
+									inputmode="numeric"
+									pattern="[0-9]+"
+									class="regular-text code"
+									value="<?php echo esc_attr( Instagram_API::get_user_id() ); ?>"
+									<?php disabled( $id_from_constant ); ?>
+								/>
+								<?php if ( $id_from_constant ) : ?>
+									<p class="description"><?php esc_html_e( 'Defined by KO_DIVI_INSTA_GRAPH_USER_ID in the secure site configuration.', 'ko-divi-insta-module-for-graph-api' ); ?></p>
+								<?php endif; ?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<label for="ko-divi-insta-graph-access-token"><?php esc_html_e( 'Access Token', 'ko-divi-insta-module-for-graph-api' ); ?></label>
+							</th>
+							<td>
+								<input
+									id="ko-divi-insta-graph-access-token"
+									name="access_token"
+									type="password"
+									class="regular-text code"
+									value=""
+									autocomplete="new-password"
+									spellcheck="false"
+									<?php disabled( $token_from_constant ); ?>
+								/>
+								<p class="description">
+									<?php
+									if ( $token_from_constant ) {
+										esc_html_e( 'Defined by KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN in the secure site configuration.', 'ko-divi-insta-module-for-graph-api' );
+									} elseif ( $has_token ) {
+										esc_html_e( 'Stored token: ••••••••••••. Leave this field blank to keep it.', 'ko-divi-insta-module-for-graph-api' );
+									} else {
+										esc_html_e( 'No token is stored. Paste the approved long-lived token.', 'ko-divi-insta-module-for-graph-api' );
+									}
+									?>
+								</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">
+								<label for="ko-divi-insta-graph-cache-ttl"><?php esc_html_e( 'Cache Lifetime', 'ko-divi-insta-module-for-graph-api' ); ?></label>
+							</th>
+							<td>
+								<input
+									id="ko-divi-insta-graph-cache-ttl"
+									name="cache_ttl"
+									type="number"
+									min="60"
+									max="<?php echo esc_attr( (string) DAY_IN_SECONDS ); ?>"
+									step="60"
+									value="<?php echo esc_attr( (string) Instagram_API::get_cache_ttl() ); ?>"
+									class="small-text"
+								/>
+								<span><?php esc_html_e( 'seconds', 'ko-divi-insta-module-for-graph-api' ); ?></span>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<?php submit_button( __( 'Save Settings', 'ko-divi-insta-module-for-graph-api' ) ); ?>
+			</form>
+
+			<hr />
+
+			<h2><?php esc_html_e( 'Connection Tools', 'ko-divi-insta-module-for-graph-api' ); ?></h2>
+			<p><?php esc_html_e( 'Testing bypasses the fresh cache. If Meta is unavailable, the public feed can continue using the last successful cached response.', 'ko-divi-insta-module-for-graph-api' ); ?></p>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px;">
+				<input type="hidden" name="action" value="ko_divi_insta_graph_test_connection" />
+				<?php wp_nonce_field( 'ko_divi_insta_graph_test_connection' ); ?>
+				<?php submit_button( __( 'Test Connection', 'ko-divi-insta-module-for-graph-api' ), 'secondary', 'submit', false ); ?>
+			</form>
+
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;">
+				<input type="hidden" name="action" value="ko_divi_insta_graph_clear_cache" />
+				<?php wp_nonce_field( 'ko_divi_insta_graph_clear_cache' ); ?>
+				<?php submit_button( __( 'Clear Feed Cache', 'ko-divi-insta-module-for-graph-api' ), 'secondary', 'submit', false ); ?>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Save settings and preserve a stored token when its field is blank.
+	 */
+	public static function handle_save_settings(): void {
+		self::require_capability();
+		check_admin_referer( 'ko_divi_insta_graph_save_settings' );
+
+		$user_id = Instagram_API::get_user_id();
+
+		if ( ! Instagram_API::uses_user_id_constant() ) {
+			$submitted_id = isset( $_POST['ig_user_id'] ) && is_scalar( $_POST['ig_user_id'] )
+				? preg_replace( '/\D+/', '', (string) wp_unslash( $_POST['ig_user_id'] ) )
+				: '';
+
+			if ( '' === $submitted_id || strlen( $submitted_id ) > 32 ) {
+				self::redirect_with_notice( 'invalid-id' );
+			}
+
+			$user_id = $submitted_id;
+		}
+
+		$new_token = '';
+
+		if ( ! Instagram_API::uses_access_token_constant() && isset( $_POST['access_token'] ) && is_scalar( $_POST['access_token'] ) ) {
+			$new_token = (string) wp_unslash( $_POST['access_token'] );
+			$new_token = preg_replace( '/[\x00-\x20\x7F]+/', '', trim( $new_token ) );
+			$new_token = substr( (string) $new_token, 0, 4096 );
+		}
+
+		$cache_ttl = isset( $_POST['cache_ttl'] ) && is_scalar( $_POST['cache_ttl'] )
+			? absint( wp_unslash( $_POST['cache_ttl'] ) )
+			: Instagram_API::get_cache_ttl();
+
+		Instagram_API::clear_cache();
+		Instagram_API::save_settings( $user_id, $new_token, $cache_ttl );
+		Instagram_API::clear_cache();
+
+		self::redirect_with_notice( 'saved' );
+	}
+
+	/**
+	 * Test a fresh Graph request.
+	 */
+	public static function handle_test_connection(): void {
+		self::require_capability();
+		check_admin_referer( 'ko_divi_insta_graph_test_connection' );
+
+		$result = Instagram_API::get_feed( 1, true );
+		$failed = is_wp_error( $result )
+			|| ! is_array( $result )
+			|| ! empty( $result['stale'] );
+
+		self::redirect_with_notice( $failed ? 'test-failed' : 'test-passed' );
+	}
+
+	/**
+	 * Clear the fresh and fallback caches.
+	 */
+	public static function handle_clear_cache(): void {
+		self::require_capability();
+		check_admin_referer( 'ko_divi_insta_graph_clear_cache' );
+
+		Instagram_API::clear_cache();
+		self::redirect_with_notice( 'cache-cleared' );
+	}
+
+	/**
+	 * Render a notice selected from a fixed allowlist.
+	 */
+	private static function render_notice(): void {
+		$notice = isset( $_GET['ko_divi_insta_graph_notice'] ) && is_scalar( $_GET['ko_divi_insta_graph_notice'] )
+			? sanitize_key( wp_unslash( $_GET['ko_divi_insta_graph_notice'] ) )
+			: '';
+
+		$notices = array(
+			'saved'         => array( 'success', __( 'Instagram settings saved. The feed cache was cleared.', 'ko-divi-insta-module-for-graph-api' ) ),
+			'invalid-id'    => array( 'error', __( 'Enter a valid numeric Instagram User ID.', 'ko-divi-insta-module-for-graph-api' ) ),
+			'test-passed'   => array( 'success', __( 'The Instagram connection succeeded.', 'ko-divi-insta-module-for-graph-api' ) ),
+			'test-failed'   => array( 'error', __( 'The Instagram connection could not be verified. Check the account ID and token.', 'ko-divi-insta-module-for-graph-api' ) ),
+			'cache-cleared' => array( 'success', __( 'The Instagram feed cache was cleared.', 'ko-divi-insta-module-for-graph-api' ) ),
+		);
+
+		if ( ! isset( $notices[ $notice ] ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
+			esc_attr( $notices[ $notice ][0] ),
+			esc_html( $notices[ $notice ][1] )
+		);
+	}
+
+	/**
+	 * Stop requests from users without permission.
+	 */
+	private static function require_capability(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die(
+				esc_html__( 'You are not allowed to manage the Instagram feed.', 'ko-divi-insta-module-for-graph-api' ),
+				esc_html__( 'Forbidden', 'ko-divi-insta-module-for-graph-api' ),
+				array( 'response' => 403 )
+			);
+		}
+	}
+
+	/**
+	 * Redirect back to Tools using only a fixed notice identifier.
+	 */
+	private static function redirect_with_notice( string $notice ): void {
+		$url = add_query_arg(
+			array(
+				'page'             => self::PAGE_SLUG,
+				'ko_divi_insta_graph_notice' => sanitize_key( $notice ),
+			),
+			admin_url( 'tools.php' )
+		);
+
+		wp_safe_redirect( $url );
+		exit;
+	}
+}
