@@ -1,6 +1,6 @@
 {
   "name": "ko-divi-insta-module-for-graph-api",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Native Divi 5 Instagram feed module using secure server-side Meta Graph API access.",
   "author": "KO",

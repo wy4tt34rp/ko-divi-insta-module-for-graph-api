@@ -37,6 +37,18 @@ function wp_date( $format, $timestamp ) {
 	return 'time:' . $timestamp;
 }
 
+function admin_url( $path = '' ) {
+	return 'https://example.com/wp-admin/' . ltrim( $path, '/' );
+}
+
+function wp_nonce_field( $action ) {
+	echo '<input type="hidden" value="' . htmlspecialchars( $action, ENT_QUOTES, 'UTF-8' ) . '">';
+}
+
+function submit_button( $text ) {
+	echo '<button>' . htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ) . '</button>';
+}
+
 require_once dirname( __DIR__ ) . '/includes/class-ko-divi-insta-graph-admin.php';
 
 $method = new ReflectionMethod(
@@ -45,8 +57,8 @@ $method = new ReflectionMethod(
 );
 
 ob_start();
-$method->invoke( null, false );
-$stored_mode = (string) ob_get_clean();
+$method->invoke( null, false, false );
+$manual_mode = (string) ob_get_clean();
 
 foreach (
 	array(
@@ -55,31 +67,50 @@ foreach (
 		'https://developers.facebook.com/tools/debug/accesstoken/',
 		'https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived/',
 		'me/accounts?fields=id,name,access_token,instagram_business_account',
-		'Expires is Never',
-		'Replace a Token and Create a Durable Page Token',
-		'Why this plugin does not silently auto-renew',
+		'Create or replace a durable Page token',
+		'What wp-config.php enables',
+		'cannot create User authorization',
+		'KO_DIVI_INSTA_GRAPH_APP_ID',
+		'KO_DIVI_INSTA_GRAPH_APP_SECRET',
 	) as $required
 ) {
-	if ( false === strpos( $stored_mode, $required ) ) {
+	if ( false === strpos( $manual_mode, $required ) ) {
 		throw new RuntimeException( 'Missing administrator token guidance: ' . $required );
 	}
 }
 
-if ( false === strpos( $stored_mode, 'paste it into the Access Token field above' ) ) {
-	throw new RuntimeException( 'Stored-token replacement instructions are missing.' );
+if ( false === strpos( $manual_mode, 'use the manual workflow above' ) ) {
+	throw new RuntimeException( 'Manual replacement instructions are missing.' );
 }
 
 ob_start();
-$method->invoke( null, true );
+$method->invoke( null, false, true );
+$assisted_mode = (string) ob_get_clean();
+
+foreach (
+	array(
+		'Assisted server exchange',
+		'Current Meta User Token',
+		'Generate and Save Durable Page Token',
+		'used only for this request',
+	) as $required
+) {
+	if ( false === strpos( $assisted_mode, $required ) ) {
+		throw new RuntimeException( 'Missing assisted exchange guidance: ' . $required );
+	}
+}
+
+ob_start();
+$method->invoke( null, true, true );
 $constant_mode = (string) ob_get_clean();
 
 if ( false === strpos( $constant_mode, 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN' )
-	|| false === strpos( $constant_mode, 'This screen cannot change a constant-backed token.' )
+	|| false === strpos( $constant_mode, 'cannot replace a wp-config.php constant' )
 ) {
 	throw new RuntimeException( 'Constant-backed replacement instructions are missing.' );
 }
 
-if ( preg_match( '/EA[A-Za-z0-9]{20,}/', $stored_mode . $constant_mode ) ) {
+if ( preg_match( '/EA[A-Za-z0-9]{20,}/', $manual_mode . $assisted_mode . $constant_mode ) ) {
 	throw new RuntimeException( 'An access token leaked into the administrator guide.' );
 }
 
@@ -96,26 +127,28 @@ $health = array(
 );
 
 ob_start();
-$details_method->invoke( null, false, false, $health );
+$details_method->invoke( null, false, false, false, $health );
 $unconfigured_details = (string) ob_get_clean();
 
 if ( false === strpos( $unconfigured_details, 'Not configured' )
-	|| false === strpos( $unconfigured_details, 'Current rejection detected:' )
+	|| false === strpos( $unconfigured_details, 'Current rejection' )
 	|| false === strpos( $unconfigured_details, 'None' )
 ) {
 	throw new RuntimeException( 'Unconfigured connection details are misleading.' );
 }
 
 ob_start();
-$details_method->invoke( null, false, true, $health );
+$details_method->invoke( null, false, true, true, $health );
 $stored_details = (string) ob_get_clean();
 
-if ( false === strpos( $stored_details, 'WordPress option' ) ) {
-	throw new RuntimeException( 'Stored-token credential source is missing.' );
+if ( false === strpos( $stored_details, 'WordPress option' )
+	|| false === strpos( $stored_details, 'Configured in wp-config.php' )
+) {
+	throw new RuntimeException( 'Stored credential sources are missing.' );
 }
 
 ob_start();
-$details_method->invoke( null, true, false, $health );
+$details_method->invoke( null, true, false, false, $health );
 $constant_details = (string) ob_get_clean();
 
 if ( false === strpos( $constant_details, 'Secure site configuration' ) ) {
@@ -126,7 +159,7 @@ $health['needs_refresh']   = true;
 $health['last_failure_at'] = 123;
 
 ob_start();
-$details_method->invoke( null, false, true, $health );
+$details_method->invoke( null, false, true, true, $health );
 $rejected_details = (string) ob_get_clean();
 
 if ( false === strpos( $rejected_details, 'time:123' ) ) {

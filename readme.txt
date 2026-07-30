@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -25,11 +25,32 @@ environment:
 define( 'KO_DIVI_INSTA_GRAPH_USER_ID', 'the-instagram-business-account-id' );
 define( 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN', 'the-page-access-token' );
 
-The settings screen can also store either value. Constants always take
-precedence. The plugin ships without an account ID or token.
+To enable the administrator-only assisted server exchange, define:
+
+define( 'KO_DIVI_INSTA_GRAPH_APP_ID', 'the-meta-app-id' );
+define( 'KO_DIVI_INSTA_GRAPH_APP_SECRET', 'the-meta-app-secret' );
+
+The App ID and App Secret remain in secure configuration. The submitted and
+intermediate User tokens are used only during that request and are not saved
+to WordPress. Meta's documented exchange places the App Secret and submitted
+User token in a server-side request URL, so HTTP request debugging or logging
+should be disabled during the exchange. Meta still requires interactive login
+after expired or revoked User authorization.
+
+The settings screen can also store the Instagram account ID and Page token.
+Constants always take precedence. The App ID and App Secret are never stored
+in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.3.0 =
+* Redesigned the Settings screen to match the Vela Link Manager admin presentation.
+* Added optional wp-config.php App ID and App Secret constants for an assisted server-side token exchange.
+* Added an administrator-only workflow that validates and saves only the derived durable Page token.
+* Added bounded Page-list pagination and specific, credential-safe exchange troubleshooting notices.
+* Documented the server-side request-logging precaution required by Meta's exchange URL.
+* Clarified that secure app credentials simplify exchange but cannot remove Meta's interactive reauthorization requirement.
 
 = 1.2.0 =
 * Added a guided durable Page-token workflow with direct links to Meta tools and documentation.

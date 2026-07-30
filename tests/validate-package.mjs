@@ -20,13 +20,17 @@ const carouselCss = fs.readFileSync(
   path.join(root, 'assets/css/ko-divi-insta-module-for-graph-api.css'),
   'utf8',
 );
+const adminCss = fs.readFileSync(
+  path.join(root, 'assets/css/ko-divi-insta-module-for-graph-api-admin.css'),
+  'utf8',
+);
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.2.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.2.0'")
-  || packageJson.version !== '1.2.0'
-  || !readme.includes('Stable tag: 1.2.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.2.0.');
+if (!pluginPhp.includes('Version:           1.3.0')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.3.0'")
+  || packageJson.version !== '1.3.0'
+  || !readme.includes('Stable tag: 1.3.0')) {
+  throw new Error('Release version identifiers are not synchronized at 1.3.0.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -77,10 +81,14 @@ for (const file of [
   'includes/class-ko-divi-insta-graph-admin.php',
   'includes/class-ko-divi-insta-graph-module.php',
   'assets/css/ko-divi-insta-module-for-graph-api.css',
+  'assets/css/ko-divi-insta-module-for-graph-api-admin.css',
+  'assets/images/vela-logo-white.svg',
   'assets/js/ko-divi-insta-module-for-graph-api-builder.js',
   'assets/js/ko-divi-insta-module-for-graph-api-frontend.js',
   'src/frontend.js',
+  'tests/test-admin-design.php',
   'tests/test-admin-token-guide.php',
+  'tests/test-assisted-token-exchange.php',
   'uninstall.php',
 ]) {
   if (!fs.existsSync(path.join(root, file))) {
@@ -117,7 +125,16 @@ if (!pluginPhp.includes("add_action( 'ko_divi_insta_graph_daily_health_check'")
 if (!adminPhp.includes('render_token_refresh_notice')
   || !adminPhp.includes('render_token_refresh_guide')
   || !adminPhp.includes('render_connection_details')
+  || !adminPhp.includes('render_connection_status_panel')
+  || !adminPhp.includes('render_exchange_tool')
   || !adminPhp.includes('format_health_time')
+  || !adminPhp.includes('enqueue_admin_assets')
+  || !adminPhp.includes('handle_generate_page_token')
+  || !adminPhp.includes("check_admin_referer( 'ko_divi_insta_graph_generate_page_token' )")
+  || !adminPhp.includes("unset( $_POST['user_token'] )")
+  || !adminPhp.includes('$page_token->get_error_code()')
+  || !adminPhp.includes("'exchange-page-not-found'")
+  || !adminPhp.includes('get_transient( $lock_key )')
   || !adminPhp.includes('remove_access_token')
   || !adminPhp.includes('add_options_page')
   || !adminPhp.includes("admin_url( 'options-general.php' )")
@@ -126,6 +143,13 @@ if (!adminPhp.includes('render_token_refresh_notice')
   || !apiPhp.includes('mark_token_refresh_required')
   || !apiPhp.includes('mark_credentials_changed')
   || !apiPhp.includes('get_configuration_fingerprint')
+  || !apiPhp.includes('create_durable_page_token')
+  || !apiPhp.includes('find_page_token_for_instagram_account')
+  || !apiPhp.includes('PAGE_LOOKUP_PAGE_LIMIT')
+  || !apiPhp.includes("$query['after']")
+  || !apiPhp.includes('validate_page_token')
+  || !apiPhp.includes('KO_DIVI_INSTA_GRAPH_APP_ID')
+  || !apiPhp.includes('KO_DIVI_INSTA_GRAPH_APP_SECRET')
   || !apiPhp.includes("array( 102, 190 )")) {
   throw new Error('The token lifecycle and refresh notice paths are incomplete.');
 }
@@ -136,15 +160,34 @@ for (const tokenGuideRequirement of [
   'https://developers.facebook.com/tools/debug/accesstoken/',
   'https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived/',
   'me/accounts?fields=id,name,access_token,instagram_business_account',
-  'Replace a Token and Create a Durable Page Token',
-  'Why this plugin does not silently auto-renew',
-  'Expires is Never',
+  'Create or replace a durable Page token',
+  'What wp-config.php enables',
+  'Assisted server exchange',
+  'cannot create User authorization',
+  'KO_DIVI_INSTA_GRAPH_APP_ID',
+  'KO_DIVI_INSTA_GRAPH_APP_SECRET',
   'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN',
-  'Scheduled expiration:',
+  'Generate and Save Durable Page Token',
+  'HTTP request debugging or logging',
 ]) {
   if (!adminPhp.includes(tokenGuideRequirement)) {
     throw new Error(`Missing token refresh guidance: ${tokenGuideRequirement}`);
   }
+}
+
+if (!adminCss.includes('.ko-diig-hero')
+  || !adminCss.includes('.ko-diig-grid')
+  || !adminCss.includes('.ko-diig-panel')
+  || !adminCss.includes('.ko-diig-guide-steps')
+  || !adminCss.includes('.ko-diig-guide-steps > li')
+  || !adminCss.includes('.ko-diig-wrap .notice')
+  || !adminCss.includes('@media (max-width: 782px)')
+  || !adminPhp.includes('assets/images/vela-logo-white.svg')
+  || !adminPhp.includes('<ol class="ko-diig-guide-steps">')
+  || !adminPhp.includes('aria-describedby="ko-divi-insta-graph-access-token-description"')
+  || !adminPhp.includes('aria-describedby="ko-divi-insta-graph-user-token-description"')
+  || !adminPhp.includes('https://velaagency.com')) {
+  throw new Error('The Vela admin presentation is incomplete.');
 }
 
 if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')

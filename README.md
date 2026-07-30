@@ -20,15 +20,26 @@ The supported durable setup is:
 3. Store the resulting Page access token, which Meta documents as having no
    scheduled expiration.
 
-The plugin does not store a Meta App Secret or a User token. It does not claim
-to silently auto-renew because Meta requires interactive login after expiration
-or revocation. A daily health check continues to warn administrators if Meta
-invalidates the configured Page token.
+Optional Meta App ID and App Secret constants enable an administrator-only
+assisted exchange. An administrator supplies a current User token for one
+request, the plugin exchanges it server-side, finds and validates the connected
+Page token, and saves only that Page token. The submitted and intermediate User
+tokens are not saved to WordPress.
+
+This is not silent auto-renewal. Meta requires interactive login after expired
+or revoked User authorization. A daily health check continues to warn
+administrators if Meta invalidates the configured Page token.
 
 ## Security model
 
 - The Meta access token is read only by PHP.
 - `wp-config.php` constants override stored development settings.
+- Optional App ID and App Secret values are accepted only from secure constants.
+- Assisted exchange requires `manage_options` and a dedicated nonce.
+- Submitted and intermediate User tokens are not saved to WordPress.
+- Meta's documented exchange includes the App Secret and User token in the
+  server-side request URL. Run the assisted exchange only on a trusted site
+  while HTTP request debugging and logging are disabled.
 - The published page is server-rendered.
 - The Visual Builder preview uses an authenticated WordPress REST endpoint.
 - The REST response contains normalized public media fields only.
@@ -48,6 +59,18 @@ For production, the values can instead be defined in secure site configuration:
 define( 'KO_DIVI_INSTA_GRAPH_USER_ID', 'the-instagram-business-account-id' );
 define( 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN', 'the-page-access-token' );
 ```
+
+To enable the assisted server-side exchange while keeping the resulting Page
+token in the WordPress option, define:
+
+```php
+define( 'KO_DIVI_INSTA_GRAPH_APP_ID', 'the-meta-app-id' );
+define( 'KO_DIVI_INSTA_GRAPH_APP_SECRET', 'the-meta-app-secret' );
+```
+
+The App ID and App Secret do not replace User authorization. If Meta expires or
+revokes that authorization, an administrator must sign in through Meta again
+to obtain a current User token.
 
 The plugin ships without an account ID or token.
 The settings screen can explicitly remove an option-stored fallback token,

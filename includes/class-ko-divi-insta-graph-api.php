@@ -46,6 +46,11 @@ final class Instagram_API {
 	private const API_LIMIT = 25;
 
 	/**
+	 * Maximum number of Page-list pages inspected during assisted exchange.
+	 */
+	private const PAGE_LOOKUP_PAGE_LIMIT = 5;
+
+	/**
 	 * Return a normalized Instagram feed.
 	 *
 	 * A fresh cache is used for normal requests. When Meta cannot be reached,
@@ -213,6 +218,88 @@ final class Instagram_API {
 	}
 
 	/**
+	 * Whether wp-config.php supplies a Meta App ID.
+	 */
+	public static function uses_app_id_constant(): bool {
+		return defined( 'KO_DIVI_INSTA_GRAPH_APP_ID' )
+			&& '' !== self::sanitize_app_id( (string) constant( 'KO_DIVI_INSTA_GRAPH_APP_ID' ) );
+	}
+
+	/**
+	 * Whether wp-config.php supplies a Meta App Secret.
+	 */
+	public static function uses_app_secret_constant(): bool {
+		return defined( 'KO_DIVI_INSTA_GRAPH_APP_SECRET' )
+			&& '' !== self::sanitize_app_secret( (string) constant( 'KO_DIVI_INSTA_GRAPH_APP_SECRET' ) );
+	}
+
+	/**
+	 * Whether the server has both credentials needed for an assisted exchange.
+	 */
+	public static function has_exchange_credentials(): bool {
+		return self::uses_app_id_constant() && self::uses_app_secret_constant();
+	}
+
+	/**
+	 * Exchange a current User token and derive a verified durable Page token.
+	 *
+	 * The submitted User token and intermediate long-lived User token remain in
+	 * memory only. This method does not save either value.
+	 *
+	 * @param string $user_token A current short-lived Meta User token.
+	 * @return string|\WP_Error Verified Page token or a sanitized error.
+	 */
+	public static function create_durable_page_token( string $user_token ) {
+		$user_token = self::sanitize_token( $user_token );
+		$user_id    = self::get_user_id();
+
+		if ( ! self::has_exchange_credentials() ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_exchange_not_configured',
+				__( 'The secure Meta app credentials are not configured.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		if ( '' === $user_id ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_exchange_missing_account',
+				__( 'The Instagram Business Account ID is not configured.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		if ( '' === $user_token ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_exchange_missing_user_token',
+				__( 'A current Meta User token is required.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		$long_lived_user_token = self::exchange_user_token( $user_token );
+
+		if ( is_wp_error( $long_lived_user_token ) ) {
+			return $long_lived_user_token;
+		}
+
+		$page_token = self::find_page_token_for_instagram_account(
+			$long_lived_user_token,
+			$user_id
+		);
+
+		if ( is_wp_error( $page_token ) ) {
+			return $page_token;
+		}
+
+		if ( ! self::validate_page_token( $page_token, $user_id ) ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_exchange_validation_failed',
+				__( 'Meta did not validate the generated Page token.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		return $page_token;
+	}
+
+	/**
 	 * Return non-sensitive connection health information.
 	 *
 	 * @return array{needs_refresh: bool, token_saved_at: int, last_checked_at: int, last_success_at: int, last_failure_at: int, configuration_fingerprint: string}
@@ -275,6 +362,238 @@ final class Instagram_API {
 		$settings = self::get_saved_settings();
 
 		return self::sanitize_token( (string) $settings['access_token'] );
+	}
+
+	/**
+	 * Get the Meta App ID from secure site configuration.
+	 */
+	private static function get_app_id(): string {
+		if ( ! self::uses_app_id_constant() ) {
+			return '';
+		}
+
+		return self::sanitize_app_id( (string) constant( 'KO_DIVI_INSTA_GRAPH_APP_ID' ) );
+	}
+
+	/**
+	 * Get the Meta App Secret from secure site configuration.
+	 */
+	private static function get_app_secret(): string {
+		if ( ! self::uses_app_secret_constant() ) {
+			return '';
+		}
+
+		return self::sanitize_app_secret( (string) constant( 'KO_DIVI_INSTA_GRAPH_APP_SECRET' ) );
+	}
+
+	/**
+	 * Exchange a valid short-lived User token for a long-lived User token.
+	 *
+	 * Meta documents this as a server-side GET request. The fixed HTTPS request
+	 * URL is not returned, rendered, redirected, or deliberately logged by this
+	 * plugin. WordPress HTTP debugging integrations can still inspect it.
+	 *
+	 * @param string $user_token Current short-lived User token.
+	 * @return string|\WP_Error
+	 */
+	private static function exchange_user_token( string $user_token ) {
+		$url = add_query_arg(
+			array(
+				'grant_type'        => 'fb_exchange_token',
+				'client_id'         => self::get_app_id(),
+				'client_secret'     => self::get_app_secret(),
+				'fb_exchange_token' => $user_token,
+			),
+			sprintf(
+				'https://graph.facebook.com/%s/oauth/access_token',
+				self::GRAPH_VERSION
+			)
+		);
+
+		$decoded = self::request_private_graph_json( $url );
+
+		if ( is_wp_error( $decoded ) ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_exchange_failed',
+				__( 'Meta could not exchange the supplied User token.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		$long_lived_token = isset( $decoded['access_token'] )
+			? self::sanitize_token( (string) $decoded['access_token'] )
+			: '';
+
+		if ( '' === $long_lived_token ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_exchange_invalid_response',
+				__( 'Meta did not return a long-lived User token.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		return $long_lived_token;
+	}
+
+	/**
+	 * Find the Page token connected to the configured Instagram account.
+	 *
+	 * @param string $long_lived_user_token Current long-lived User token.
+	 * @param string $instagram_user_id      Configured Instagram Business Account ID.
+	 * @return string|\WP_Error
+	 */
+	private static function find_page_token_for_instagram_account( string $long_lived_user_token, string $instagram_user_id ) {
+		$after        = '';
+		$seen_cursors = array();
+
+		for ( $page_number = 0; $page_number < self::PAGE_LOOKUP_PAGE_LIMIT; $page_number++ ) {
+			$query = array(
+				'fields' => 'id,name,access_token,instagram_business_account{id,username}',
+				'limit'  => 100,
+			);
+
+			if ( '' !== $after ) {
+				$query['after'] = $after;
+			}
+
+			$url = add_query_arg(
+				$query,
+				sprintf(
+					'https://graph.facebook.com/%s/me/accounts',
+					self::GRAPH_VERSION
+				)
+			);
+
+			$decoded = self::request_private_graph_json( $url, $long_lived_user_token );
+
+			if ( is_wp_error( $decoded ) || ! isset( $decoded['data'] ) || ! is_array( $decoded['data'] ) ) {
+				return new \WP_Error(
+					'ko_divi_insta_graph_page_lookup_failed',
+					__( 'Meta did not return the connected Page records.', 'ko-divi-insta-module-for-graph-api' )
+				);
+			}
+
+			foreach ( $decoded['data'] as $page ) {
+				if ( ! is_array( $page ) ) {
+					continue;
+				}
+
+				$connected_instagram_id = isset( $page['instagram_business_account']['id'] )
+					? self::sanitize_user_id( (string) $page['instagram_business_account']['id'] )
+					: '';
+				$page_token             = isset( $page['access_token'] )
+					? self::sanitize_token( (string) $page['access_token'] )
+					: '';
+
+				if ( hash_equals( $instagram_user_id, $connected_instagram_id ) && '' !== $page_token ) {
+					return $page_token;
+				}
+			}
+
+			$next_cursor = '';
+
+			if ( isset( $decoded['paging']['cursors']['after'] )
+				&& is_scalar( $decoded['paging']['cursors']['after'] )
+			) {
+				$next_cursor = substr(
+					self::sanitize_token( (string) $decoded['paging']['cursors']['after'] ),
+					0,
+					512
+				);
+			}
+
+			if ( '' === $next_cursor ) {
+				return new \WP_Error(
+					'ko_divi_insta_graph_page_not_found',
+					__( 'No returned Page matched the configured Instagram Business Account ID.', 'ko-divi-insta-module-for-graph-api' )
+				);
+			}
+
+			if ( isset( $seen_cursors[ $next_cursor ] ) ) {
+				return new \WP_Error(
+					'ko_divi_insta_graph_page_lookup_failed',
+					__( 'Meta returned an invalid Page-list cursor.', 'ko-divi-insta-module-for-graph-api' )
+				);
+			}
+
+			$seen_cursors[ $next_cursor ] = true;
+			$after                        = $next_cursor;
+		}
+
+		return new \WP_Error(
+			'ko_divi_insta_graph_page_lookup_limit',
+			__( 'The matching Page was not found within the bounded Page-list search.', 'ko-divi-insta-module-for-graph-api' )
+		);
+	}
+
+	/**
+	 * Verify that a candidate Page token can read the configured feed.
+	 *
+	 * @param string $page_token       Candidate durable Page token.
+	 * @param string $instagram_user_id Configured Instagram Business Account ID.
+	 */
+	private static function validate_page_token( string $page_token, string $instagram_user_id ): bool {
+		$url = add_query_arg(
+			array(
+				'fields' => 'id',
+				'limit'  => 1,
+			),
+			sprintf(
+				'https://graph.facebook.com/%1$s/%2$s/media',
+				self::GRAPH_VERSION,
+				rawurlencode( $instagram_user_id )
+			)
+		);
+
+		$decoded = self::request_private_graph_json( $url, $page_token );
+
+		return ! is_wp_error( $decoded )
+			&& isset( $decoded['data'] )
+			&& is_array( $decoded['data'] );
+	}
+
+	/**
+	 * Make a bounded server-side Graph request without exposing credentials.
+	 *
+	 * @param string $url          Fixed Meta Graph API URL.
+	 * @param string $bearer_token Optional token sent in the Authorization header.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private static function request_private_graph_json( string $url, string $bearer_token = '' ) {
+		$headers = array(
+			'Accept' => 'application/json',
+		);
+
+		if ( '' !== $bearer_token ) {
+			$headers['Authorization'] = 'Bearer ' . self::sanitize_token( $bearer_token );
+		}
+
+		$response = wp_remote_get(
+			$url,
+			array(
+				'headers'             => $headers,
+				'timeout'             => 20,
+				'redirection'         => 0,
+				'reject_unsafe_urls'  => true,
+				'limit_response_size' => 512 * KB_IN_BYTES,
+			)
+		);
+
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_private_request_failed',
+				__( 'Meta could not complete the secure token request.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		$decoded = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		if ( ! is_array( $decoded ) ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_private_response_invalid',
+				__( 'Meta returned an invalid token response.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		return $decoded;
 	}
 
 	/**
@@ -589,6 +908,22 @@ final class Instagram_API {
 	 */
 	private static function sanitize_user_id( string $user_id ): string {
 		return substr( preg_replace( '/\D+/', '', $user_id ), 0, 32 );
+	}
+
+	/**
+	 * Sanitize a numeric Meta App ID.
+	 */
+	private static function sanitize_app_id( string $app_id ): string {
+		return substr( preg_replace( '/\D+/', '', $app_id ), 0, 32 );
+	}
+
+	/**
+	 * Remove whitespace and control bytes from a Meta App Secret.
+	 */
+	private static function sanitize_app_secret( string $app_secret ): string {
+		$app_secret = preg_replace( '/[\x00-\x20\x7F]+/', '', trim( $app_secret ) );
+
+		return substr( (string) $app_secret, 0, 512 );
 	}
 
 	/**
