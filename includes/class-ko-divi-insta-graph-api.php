@@ -127,26 +127,37 @@ final class Instagram_API {
 	 * Constants always remain authoritative. Values submitted for settings
 	 * controlled by constants are ignored.
 	 *
-	 * @param string $ig_user_id  Instagram Business Account ID.
-	 * @param string $new_token   Replacement token, or an empty string to keep it.
-	 * @param int    $cache_ttl   Fresh-cache lifetime in seconds.
+	 * @param string $ig_user_id        Instagram Business Account ID.
+	 * @param string $new_token         Replacement token, or an empty string to keep it.
+	 * @param int    $cache_ttl         Fresh-cache lifetime in seconds.
+	 * @param bool   $remove_saved_token Whether to remove the option-stored fallback token.
 	 */
-	public static function save_settings( string $ig_user_id, string $new_token, int $cache_ttl ): void {
-		$settings = self::get_saved_settings();
+	public static function save_settings( string $ig_user_id, string $new_token, int $cache_ttl, bool $remove_saved_token = false ): void {
+		$previous_user_id = self::get_user_id();
+		$previous_token   = self::get_access_token();
+		$settings         = self::get_saved_settings();
 
 		if ( ! self::uses_user_id_constant() ) {
 			$settings['ig_user_id'] = self::sanitize_user_id( $ig_user_id );
 		}
 
-		if ( ! self::uses_access_token_constant() && '' !== $new_token ) {
+		if ( $remove_saved_token ) {
+			$settings['access_token'] = '';
+		} elseif ( ! self::uses_access_token_constant() && '' !== $new_token ) {
 			$settings['access_token'] = self::sanitize_token( $new_token );
-			self::mark_new_token();
 		}
 
 		$settings['cache_ttl'] = max( 60, min( DAY_IN_SECONDS, $cache_ttl ) );
 
 		self::ensure_option_exists();
 		update_option( self::OPTION_KEY, $settings, false );
+
+		$current_user_id = self::get_user_id();
+		$current_token   = self::get_access_token();
+
+		if ( $previous_user_id !== $current_user_id || ! hash_equals( $previous_token, $current_token ) ) {
+			self::mark_credentials_changed();
+		}
 	}
 
 	/**
@@ -204,19 +215,37 @@ final class Instagram_API {
 	/**
 	 * Return non-sensitive connection health information.
 	 *
-	 * @return array{needs_refresh: bool, token_saved_at: int, last_checked_at: int, last_success_at: int, last_failure_at: int}
+	 * @return array{needs_refresh: bool, token_saved_at: int, last_checked_at: int, last_success_at: int, last_failure_at: int, configuration_fingerprint: string}
 	 */
 	public static function get_health_status(): array {
 		$saved = get_option( self::HEALTH_OPTION_KEY, array() );
 		$saved = is_array( $saved ) ? $saved : array();
 
-		return array(
-			'needs_refresh'  => ! empty( $saved['needs_refresh'] ),
-			'token_saved_at' => isset( $saved['token_saved_at'] ) ? absint( $saved['token_saved_at'] ) : 0,
-			'last_checked_at' => isset( $saved['last_checked_at'] ) ? absint( $saved['last_checked_at'] ) : 0,
-			'last_success_at' => isset( $saved['last_success_at'] ) ? absint( $saved['last_success_at'] ) : 0,
-			'last_failure_at' => isset( $saved['last_failure_at'] ) ? absint( $saved['last_failure_at'] ) : 0,
+		$health = array(
+			'needs_refresh'            => ! empty( $saved['needs_refresh'] ),
+			'token_saved_at'           => isset( $saved['token_saved_at'] ) ? absint( $saved['token_saved_at'] ) : 0,
+			'last_checked_at'          => isset( $saved['last_checked_at'] ) ? absint( $saved['last_checked_at'] ) : 0,
+			'last_success_at'          => isset( $saved['last_success_at'] ) ? absint( $saved['last_success_at'] ) : 0,
+			'last_failure_at'          => isset( $saved['last_failure_at'] ) ? absint( $saved['last_failure_at'] ) : 0,
+			'configuration_fingerprint' => isset( $saved['configuration_fingerprint'] )
+				? substr( preg_replace( '/[^a-f0-9]/', '', strtolower( (string) $saved['configuration_fingerprint'] ) ), 0, 64 )
+				: '',
 		);
+
+		$current_fingerprint = self::get_configuration_fingerprint();
+
+		if ( ! hash_equals( $health['configuration_fingerprint'], $current_fingerprint ) ) {
+			$health['needs_refresh']            = false;
+			$health['token_saved_at']           = 0;
+			$health['last_checked_at']          = 0;
+			$health['last_success_at']          = 0;
+			$health['last_failure_at']          = 0;
+			$health['configuration_fingerprint'] = $current_fingerprint;
+
+			self::save_health_status( $health );
+		}
+
+		return $health;
 	}
 
 	/**
@@ -442,13 +471,14 @@ final class Instagram_API {
 	}
 
 	/**
-	 * Record that a newly submitted token is awaiting verification.
+	 * Record that changed credentials are awaiting verification.
 	 */
-	private static function mark_new_token(): void {
+	private static function mark_credentials_changed(): void {
 		$health                    = self::get_health_status();
 		$health['needs_refresh']   = false;
 		$health['token_saved_at']  = time();
 		$health['last_checked_at'] = 0;
+		$health['last_success_at'] = 0;
 		$health['last_failure_at'] = 0;
 
 		self::save_health_status( $health );
@@ -496,15 +526,28 @@ final class Instagram_API {
 	 */
 	private static function save_health_status( array $health ): void {
 		$safe = array(
-			'needs_refresh'  => ! empty( $health['needs_refresh'] ),
-			'token_saved_at' => isset( $health['token_saved_at'] ) ? absint( $health['token_saved_at'] ) : 0,
-			'last_checked_at' => isset( $health['last_checked_at'] ) ? absint( $health['last_checked_at'] ) : 0,
-			'last_success_at' => isset( $health['last_success_at'] ) ? absint( $health['last_success_at'] ) : 0,
-			'last_failure_at' => isset( $health['last_failure_at'] ) ? absint( $health['last_failure_at'] ) : 0,
+			'needs_refresh'            => ! empty( $health['needs_refresh'] ),
+			'token_saved_at'           => isset( $health['token_saved_at'] ) ? absint( $health['token_saved_at'] ) : 0,
+			'last_checked_at'          => isset( $health['last_checked_at'] ) ? absint( $health['last_checked_at'] ) : 0,
+			'last_success_at'          => isset( $health['last_success_at'] ) ? absint( $health['last_success_at'] ) : 0,
+			'last_failure_at'          => isset( $health['last_failure_at'] ) ? absint( $health['last_failure_at'] ) : 0,
+			'configuration_fingerprint' => self::get_configuration_fingerprint(),
 		);
 
 		self::ensure_option_exists();
 		update_option( self::HEALTH_OPTION_KEY, $safe, false );
+	}
+
+	/**
+	 * Build a non-reversible signature for the effective account and token.
+	 *
+	 * The HMAC lets the plugin invalidate stale health after wp-config.php
+	 * constants are rotated without storing either credential in health data.
+	 */
+	private static function get_configuration_fingerprint(): string {
+		$configuration = self::get_user_id() . '|' . self::get_access_token();
+
+		return hash_hmac( 'sha256', $configuration, wp_salt( 'auth' ) );
 	}
 
 	/**

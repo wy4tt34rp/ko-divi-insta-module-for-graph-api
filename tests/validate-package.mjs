@@ -13,11 +13,11 @@ const readme = fs.readFileSync(path.join(root, 'readme.txt'), 'utf8');
 const adminPhp = fs.readFileSync(path.join(root, 'includes/class-ko-divi-insta-graph-admin.php'), 'utf8');
 const apiPhp = fs.readFileSync(path.join(root, 'includes/class-ko-divi-insta-graph-api.php'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.0.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.0.0'")
-  || packageJson.version !== '1.0.0'
-  || !readme.includes('Stable tag: 1.0.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.0.0.');
+if (!pluginPhp.includes('Version:           1.0.1')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.0.1'")
+  || packageJson.version !== '1.0.1'
+  || !readme.includes('Stable tag: 1.0.1')) {
+  throw new Error('Release version identifiers are not synchronized at 1.0.1.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -95,9 +95,16 @@ if (!pluginPhp.includes("add_action( 'ko_divi_insta_graph_daily_health_check'")
 }
 
 if (!adminPhp.includes('render_token_refresh_notice')
+  || !adminPhp.includes('remove_access_token')
+  || !adminPhp.includes('add_options_page')
+  || !adminPhp.includes("admin_url( 'options-general.php' )")
+  || !adminPhp.includes('Numeric Instagram Business Account ID')
+  || !adminPhp.includes('not @accountname')
   || !apiPhp.includes('mark_token_refresh_required')
+  || !apiPhp.includes('mark_credentials_changed')
+  || !apiPhp.includes('get_configuration_fingerprint')
   || !apiPhp.includes("array( 102, 190 )")) {
-  throw new Error('The token refresh notice path is incomplete.');
+  throw new Error('The token lifecycle and refresh notice paths are incomplete.');
 }
 
 console.log('Generic Divi Instagram module metadata and package checks passed.');

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       KO: Divi Insta Module for Graph API
  * Description:       Adds a native Divi 5 Instagram feed module with secure server-side Meta Graph API access.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Author:            KO
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KO_DIVI_INSTA_GRAPH_VERSION', '1.0.0' );
+define( 'KO_DIVI_INSTA_GRAPH_VERSION', '1.0.1' );
 define( 'KO_DIVI_INSTA_GRAPH_FILE', __FILE__ );
 define( 'KO_DIVI_INSTA_GRAPH_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KO_DIVI_INSTA_GRAPH_PATH', KO_DIVI_INSTA_GRAPH_DIR );
@@ -156,7 +156,7 @@ function ko_divi_insta_graph_rest_feed( \WP_REST_Request $request ) {
 		return new \WP_REST_Response(
 			array(
 				'items'   => array(),
-				'message' => __( 'The Instagram preview is not available. Check the connection under Tools > KO: Divi Insta Module for Graph API.', 'ko-divi-insta-module-for-graph-api' ),
+				'message' => __( 'The Instagram preview is not available. Check the connection under Settings > KO: Divi Insta Module for Graph API.', 'ko-divi-insta-module-for-graph-api' ),
 			),
 			200
 		);

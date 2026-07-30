@@ -310,7 +310,7 @@ class Instagram_Feed_Module implements DependencyInterface {
 
 		if ( empty( $items ) ) {
 			$message = current_user_can( 'manage_options' )
-				? __( 'No Instagram media is available. Check Tools > KO: Divi Insta Module for Graph API.', 'ko-divi-insta-module-for-graph-api' )
+				? __( 'No Instagram media is available. Check Settings > KO: Divi Insta Module for Graph API.', 'ko-divi-insta-module-for-graph-api' )
 				: __( 'Instagram posts are temporarily unavailable.', 'ko-divi-insta-module-for-graph-api' );
 
 			return sprintf(

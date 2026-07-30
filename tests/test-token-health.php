@@ -4,6 +4,7 @@
  */
 
 define( 'ABSPATH', __DIR__ );
+define( 'DAY_IN_SECONDS', 86400 );
 
 $GLOBALS['ko_divi_insta_graph_test_options'] = array();
 
@@ -25,6 +26,10 @@ function update_option( $key, $value ) {
 
 function absint( $value ) {
 	return abs( (int) $value );
+}
+
+function wp_salt( $scheme = 'auth' ) {
+	return 'ko-divi-insta-module-test-salt-' . $scheme;
 }
 
 require_once dirname( __DIR__ ) . '/includes/class-ko-divi-insta-graph-api.php';
@@ -55,6 +60,40 @@ $recovered = $class::get_health_status();
 
 if ( ! empty( $recovered['needs_refresh'] ) || empty( $recovered['last_success_at'] ) ) {
 	throw new RuntimeException( 'A successful check did not clear the administrator notice.' );
+}
+
+$GLOBALS['ko_divi_insta_graph_test_options'][ $class::OPTION_KEY ] = array(
+	'ig_user_id'  => '1001',
+	'access_token' => 'first-token',
+	'cache_ttl'    => 1800,
+);
+$GLOBALS['ko_divi_insta_graph_test_options'][ $class::HEALTH_OPTION_KEY ] = array(
+	'needs_refresh'  => false,
+	'token_saved_at' => 10,
+	'last_checked_at' => 20,
+	'last_success_at' => 30,
+	'last_failure_at' => 0,
+);
+
+$class::save_settings( '2002', '', 1800 );
+$account_changed = $class::get_health_status();
+
+if ( ! empty( $account_changed['last_success_at'] ) || ! empty( $account_changed['last_checked_at'] ) ) {
+	throw new RuntimeException( 'Changing the Instagram account preserved stale verification health.' );
+}
+
+$mark_success->invoke( null );
+$class::save_settings( '2002', 'second-token', 1800 );
+$token_changed = $class::get_health_status();
+
+if ( ! empty( $token_changed['last_success_at'] ) || ! empty( $token_changed['last_checked_at'] ) ) {
+	throw new RuntimeException( 'Changing the access token preserved stale verification health.' );
+}
+
+$class::save_settings( '2002', '', 1800, true );
+
+if ( $class::has_saved_access_token() ) {
+	throw new RuntimeException( 'The stored fallback token could not be removed.' );
 }
 
 echo "Token health transitions passed.\n";

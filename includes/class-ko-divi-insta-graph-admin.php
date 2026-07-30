@@ -12,11 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Provides the Tools settings screen and protected admin actions.
+ * Provides the Settings screen and protected admin actions.
  */
 final class Instagram_Admin {
 	/**
-	 * Tools page slug.
+	 * Settings page slug.
 	 */
 	private const PAGE_SLUG = 'ko-divi-insta-module-for-graph-api';
 
@@ -58,10 +58,10 @@ final class Instagram_Admin {
 	}
 
 	/**
-	 * Register a page under Tools.
+	 * Register a page under Settings.
 	 */
 	public static function add_tools_page(): void {
-		add_management_page(
+		add_options_page(
 			__( 'KO: Divi Insta Module for Graph API', 'ko-divi-insta-module-for-graph-api' ),
 			__( 'KO: Divi Insta Module for Graph API', 'ko-divi-insta-module-for-graph-api' ),
 			self::CAPABILITY,
@@ -86,7 +86,7 @@ final class Instagram_Admin {
 
 		$url = add_query_arg(
 			array( 'page' => self::PAGE_SLUG ),
-			admin_url( 'tools.php' )
+			admin_url( 'options-general.php' )
 		);
 
 		printf(
@@ -106,7 +106,9 @@ final class Instagram_Admin {
 
 		$token_from_constant = Instagram_API::uses_access_token_constant();
 		$id_from_constant    = Instagram_API::uses_user_id_constant();
-		$has_token           = $token_from_constant || Instagram_API::has_saved_access_token();
+		$has_saved_token     = Instagram_API::has_saved_access_token();
+		$has_token           = $token_from_constant || $has_saved_token;
+		$is_configured       = $has_token && '' !== Instagram_API::get_user_id();
 		$health              = Instagram_API::get_health_status();
 		?>
 		<div class="wrap">
@@ -120,7 +122,9 @@ final class Instagram_Admin {
 			<p>
 				<strong><?php esc_html_e( 'Connection status:', 'ko-divi-insta-module-for-graph-api' ); ?></strong>
 				<?php
-				if ( ! empty( $health['needs_refresh'] ) ) {
+				if ( ! $is_configured ) {
+					esc_html_e( 'Not connected.', 'ko-divi-insta-module-for-graph-api' );
+				} elseif ( ! empty( $health['needs_refresh'] ) ) {
 					esc_html_e( 'Token refresh required.', 'ko-divi-insta-module-for-graph-api' );
 				} elseif ( ! empty( $health['last_success_at'] ) ) {
 					printf(
@@ -135,8 +139,6 @@ final class Instagram_Admin {
 					);
 				} elseif ( $has_token ) {
 					esc_html_e( 'Token saved but not yet verified.', 'ko-divi-insta-module-for-graph-api' );
-				} else {
-					esc_html_e( 'Not connected.', 'ko-divi-insta-module-for-graph-api' );
 				}
 				?>
 			</p>
@@ -149,7 +151,7 @@ final class Instagram_Admin {
 					<tbody>
 						<tr>
 							<th scope="row">
-								<label for="ko-divi-insta-graph-user-id"><?php esc_html_e( 'Instagram User ID', 'ko-divi-insta-module-for-graph-api' ); ?></label>
+								<label for="ko-divi-insta-graph-user-id"><?php esc_html_e( 'Numeric Instagram Business Account ID', 'ko-divi-insta-module-for-graph-api' ); ?></label>
 							</th>
 							<td>
 								<input
@@ -158,6 +160,8 @@ final class Instagram_Admin {
 									type="text"
 									inputmode="numeric"
 									pattern="[0-9]+"
+									title="<?php esc_attr_e( 'Enter the numeric ID from Meta, not @accountname or an Instagram profile URL.', 'ko-divi-insta-module-for-graph-api' ); ?>"
+									aria-describedby="ko-divi-insta-graph-user-id-description"
 									class="regular-text code"
 									value="<?php echo esc_attr( Instagram_API::get_user_id() ); ?>"
 									<?php disabled( $id_from_constant ); ?>
@@ -165,6 +169,9 @@ final class Instagram_Admin {
 								<?php if ( $id_from_constant ) : ?>
 									<p class="description"><?php esc_html_e( 'Defined by KO_DIVI_INSTA_GRAPH_USER_ID in the secure site configuration.', 'ko-divi-insta-module-for-graph-api' ); ?></p>
 								<?php endif; ?>
+								<p id="ko-divi-insta-graph-user-id-description" class="description">
+									<?php esc_html_e( 'Enter the numeric ID from Meta, not @accountname or an Instagram profile URL.', 'ko-divi-insta-module-for-graph-api' ); ?>
+								</p>
 							</td>
 						</tr>
 						<tr>
@@ -186,13 +193,24 @@ final class Instagram_Admin {
 									<?php
 									if ( $token_from_constant ) {
 										esc_html_e( 'Defined by KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN in the secure site configuration.', 'ko-divi-insta-module-for-graph-api' );
-									} elseif ( $has_token ) {
+									} elseif ( $has_saved_token ) {
 										esc_html_e( 'Stored token: ••••••••••••. Leave this field blank to keep it.', 'ko-divi-insta-module-for-graph-api' );
 									} else {
 										esc_html_e( 'No token is stored. Paste the approved long-lived token.', 'ko-divi-insta-module-for-graph-api' );
 									}
 									?>
 								</p>
+								<?php if ( $has_saved_token ) : ?>
+									<p>
+										<label>
+											<input type="checkbox" name="remove_access_token" value="1" />
+											<?php esc_html_e( 'Remove the stored fallback token when settings are saved.', 'ko-divi-insta-module-for-graph-api' ); ?>
+										</label>
+									</p>
+									<p class="description">
+										<?php esc_html_e( 'Removal takes precedence over the token field. A token defined in secure site configuration remains active.', 'ko-divi-insta-module-for-graph-api' ); ?>
+									</p>
+								<?php endif; ?>
 							</td>
 						</tr>
 						<tr>
@@ -271,9 +289,12 @@ final class Instagram_Admin {
 		$cache_ttl = isset( $_POST['cache_ttl'] ) && is_scalar( $_POST['cache_ttl'] )
 			? absint( wp_unslash( $_POST['cache_ttl'] ) )
 			: Instagram_API::get_cache_ttl();
+		$remove_saved_token = isset( $_POST['remove_access_token'] )
+			&& is_scalar( $_POST['remove_access_token'] )
+			&& '1' === sanitize_text_field( wp_unslash( $_POST['remove_access_token'] ) );
 
 		Instagram_API::clear_cache();
-		Instagram_API::save_settings( $user_id, $new_token, $cache_ttl );
+		Instagram_API::save_settings( $user_id, $new_token, $cache_ttl, $remove_saved_token );
 		Instagram_API::clear_cache();
 
 		self::redirect_with_notice( 'saved' );
@@ -315,7 +336,7 @@ final class Instagram_Admin {
 
 		$notices = array(
 			'saved'         => array( 'success', __( 'Instagram settings saved. The feed cache was cleared.', 'ko-divi-insta-module-for-graph-api' ) ),
-			'invalid-id'    => array( 'error', __( 'Enter a valid numeric Instagram User ID.', 'ko-divi-insta-module-for-graph-api' ) ),
+			'invalid-id'    => array( 'error', __( 'Enter the numeric Instagram Business Account ID from Meta, not @accountname or a profile URL.', 'ko-divi-insta-module-for-graph-api' ) ),
 			'test-passed'   => array( 'success', __( 'The Instagram connection succeeded.', 'ko-divi-insta-module-for-graph-api' ) ),
 			'test-failed'   => array( 'error', __( 'The Instagram connection could not be verified. Check the account ID and token.', 'ko-divi-insta-module-for-graph-api' ) ),
 			'cache-cleared' => array( 'success', __( 'The Instagram feed cache was cleared.', 'ko-divi-insta-module-for-graph-api' ) ),
@@ -346,7 +367,7 @@ final class Instagram_Admin {
 	}
 
 	/**
-	 * Redirect back to Tools using only a fixed notice identifier.
+	 * Redirect back to Settings using only a fixed notice identifier.
 	 */
 	private static function redirect_with_notice( string $notice ): void {
 		$url = add_query_arg(
@@ -354,7 +375,7 @@ final class Instagram_Admin {
 				'page'             => self::PAGE_SLUG,
 				'ko_divi_insta_graph_notice' => sanitize_key( $notice ),
 			),
-			admin_url( 'tools.php' )
+			admin_url( 'options-general.php' )
 		);
 
 		wp_safe_redirect( $url );

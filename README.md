@@ -16,7 +16,9 @@ professional account through the Meta Graph API.
 ## Configuration
 
 Configure the Instagram Business Account ID and access token under
-`Tools > KO: Divi Insta Module for Graph API`.
+`Settings > KO: Divi Insta Module for Graph API`.
+The account field requires Meta's numeric Instagram Business Account ID, not
+an `@accountname` or Instagram profile URL.
 
 For production, the values can instead be defined in secure site configuration:
 
@@ -26,6 +28,8 @@ define( 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN', 'the-page-access-token' );
 ```
 
 The plugin ships without an account ID or token.
+The settings screen can explicitly remove an option-stored fallback token,
+including while a secure configuration constant remains active.
 
 ## Development
 
