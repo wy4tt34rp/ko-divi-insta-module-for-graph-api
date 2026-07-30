@@ -7,6 +7,11 @@ The feed uses an accessible horizontal carousel with previous and next
 controls, touch scrolling, keyboard navigation, and a partial-card preview on
 narrower screens.
 
+The Show Navigation Arrows module setting is responsive, so the previous and
+next controls can be shown or hidden independently on desktop, tablet, and
+phone. Hiding the arrows does not disable touch scrolling or keyboard
+navigation.
+
 ## Token lifecycle
 
 Meta controls token lifetimes. The Settings screen includes a guided workflow

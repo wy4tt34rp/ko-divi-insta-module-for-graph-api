@@ -176,6 +176,51 @@ class Instagram_Feed_Module implements DependencyInterface {
 	}
 
 	/**
+	 * Read a responsive on/off setting with device inheritance.
+	 *
+	 * @param array $attrs   Module attributes.
+	 * @param array $path    Attribute path.
+	 * @param bool  $default Default value.
+	 * @return array
+	 */
+	private static function responsive_toggle_values( $attrs, $path, $default = false ) {
+		$value = $attrs;
+
+		foreach ( $path as $key ) {
+			if ( ! is_array( $value ) || ! array_key_exists( $key, $value ) ) {
+				$value = array();
+				break;
+			}
+			$value = $value[ $key ];
+		}
+
+		$fallback = $default ? 'on' : 'off';
+		if ( is_scalar( $value ) ) {
+			$normalized = in_array( (string) $value, array( 'on', 'off' ), true )
+				? (string) $value
+				: $fallback;
+
+			return array(
+				'desktop' => $normalized,
+				'tablet'  => $normalized,
+				'phone'   => $normalized,
+			);
+		}
+
+		$values    = array();
+		$inherited = $fallback;
+		foreach ( array( 'desktop', 'tablet', 'phone' ) as $device ) {
+			$device_value = $value[ $device ]['value'] ?? '';
+			if ( in_array( $device_value, array( 'on', 'off' ), true ) ) {
+				$inherited = $device_value;
+			}
+			$values[ $device ] = $inherited;
+		}
+
+		return $values;
+	}
+
+	/**
 	 * Return parent module context required by Divi.
 	 *
 	 * @param \WP_Block $block Current parsed block.
@@ -294,6 +339,11 @@ class Instagram_Feed_Module implements DependencyInterface {
 			array( 'feedOptions', 'advanced', 'openNewTab' ),
 			true
 		);
+		$arrow_visibility = self::responsive_toggle_values(
+			$attrs,
+			array( 'feedOptions', 'advanced', 'showArrows' ),
+			true
+		);
 		$aria_label    = self::desktop_value(
 			$attrs,
 			array( 'feedOptions', 'advanced', 'ariaLabel' ),
@@ -348,8 +398,8 @@ class Instagram_Feed_Module implements DependencyInterface {
 				$cards[] = $card;
 			}
 		}
-		$cards   = implode( '', $cards );
-		$feed_id = wp_unique_id( 'ko-divi-insta-graph-feed-' );
+		$cards    = implode( '', $cards );
+		$feed_id  = wp_unique_id( 'ko-divi-insta-graph-feed-' );
 		$controls = sprintf(
 			'<div class="ko_divi_insta_graph__controls" hidden><button type="button" class="ko_divi_insta_graph__arrow ko_divi_insta_graph__arrow--prev" aria-label="%1$s" aria-controls="%3$s"><span class="et-pb-icon" aria-hidden="true">4</span></button><button type="button" class="ko_divi_insta_graph__arrow ko_divi_insta_graph__arrow--next" aria-label="%2$s" aria-controls="%3$s"><span class="et-pb-icon" aria-hidden="true">5</span></button></div>',
 			esc_attr__( 'Previous Instagram post', 'ko-divi-insta-module-for-graph-api' ),
@@ -358,8 +408,11 @@ class Instagram_Feed_Module implements DependencyInterface {
 		);
 
 		return sprintf(
-			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%2$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%3$s" role="list" tabindex="0">%4$s</div>%5$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
+			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel data-ko-arrows-desktop="%2$s" data-ko-arrows-tablet="%3$s" data-ko-arrows-phone="%4$s" role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%5$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%6$s" role="list" tabindex="0">%7$s</div>%8$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
 			esc_attr( $aria_label ),
+			esc_attr( $arrow_visibility['desktop'] ),
+			esc_attr( $arrow_visibility['tablet'] ),
+			esc_attr( $arrow_visibility['phone'] ),
 			esc_attr( $feed_id ),
 			esc_attr( $aspect_ratio ),
 			$cards,

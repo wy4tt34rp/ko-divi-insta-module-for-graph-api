@@ -67,6 +67,17 @@
               "value": "on"
             }
           },
+          "showArrows": {
+            "desktop": {
+              "value": "on"
+            },
+            "tablet": {
+              "value": "on"
+            },
+            "phone": {
+              "value": "on"
+            }
+          },
           "ariaLabel": {
             "desktop": {
               "value": "Latest Instagram posts"
@@ -141,6 +152,33 @@
               "render": true,
               "features": {
                 "responsive": false,
+                "sticky": false,
+                "dynamicContent": false
+              },
+              "component": {
+                "name": "divi/toggle",
+                "type": "field",
+                "props": {
+                  "options": {
+                    "off": "off",
+                    "on": "on"
+                  },
+                  "defaultValue": "on"
+                }
+              }
+            }
+          },
+          "showArrows": {
+            "groupType": "group-item",
+            "item": {
+              "groupSlug": "contentFeed",
+              "attrName": "feedOptions.advanced.showArrows",
+              "label": "Show Navigation Arrows",
+              "description": "Show or hide the previous and next arrows for each device. Swipe, touch scrolling, and keyboard navigation remain available when the arrows are hidden.",
+              "priority": 40,
+              "render": true,
+              "features": {
+                "responsive": true,
                 "sticky": false,
                 "dynamicContent": false
               },

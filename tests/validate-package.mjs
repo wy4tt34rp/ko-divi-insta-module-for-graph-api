@@ -25,12 +25,13 @@ const adminCss = fs.readFileSync(
   'utf8',
 );
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
+const builderSource = fs.readFileSync(path.join(root, 'src/index.jsx'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.3.1')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.3.1'")
-  || packageJson.version !== '1.3.1'
-  || !readme.includes('Stable tag: 1.3.1')) {
-  throw new Error('Release version identifiers are not synchronized at 1.3.1.');
+if (!pluginPhp.includes('Version:           1.4.0')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.4.0'")
+  || packageJson.version !== '1.4.0'
+  || !readme.includes('Stable tag: 1.4.0')) {
+  throw new Error('Release version identifiers are not synchronized at 1.4.0.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -54,6 +55,18 @@ for (const field of ['module', 'feedOptions', 'layoutOptions', 'caption']) {
 
 if (source.attributes.feedOptions.default.advanced.postCount.desktop.value !== '6') {
   throw new Error('The carousel must default to six posts.');
+}
+
+const showArrowsDefault = source.attributes.feedOptions.default.advanced.showArrows;
+const showArrowsSetting = source.attributes.feedOptions.settings.advanced.showArrows.item;
+
+if (['desktop', 'tablet', 'phone'].some(
+  (device) => showArrowsDefault?.[device]?.value !== 'on',
+)
+  || showArrowsSetting?.label !== 'Show Navigation Arrows'
+  || showArrowsSetting?.features?.responsive !== true
+  || showArrowsSetting?.component?.props?.defaultValue !== 'on') {
+  throw new Error('The responsive navigation-arrow setting is incomplete.');
 }
 
 if (source.attributes.layoutOptions.settings.advanced.horizontalGap.item.label !== 'Horizontal Gap'
@@ -89,6 +102,7 @@ for (const file of [
   'tests/test-admin-design.php',
   'tests/test-admin-token-guide.php',
   'tests/test-assisted-token-exchange.php',
+  'tests/test-responsive-arrows.php',
   'tests/test-token-expiration.php',
   'uninstall.php',
 ]) {
@@ -204,9 +218,22 @@ if (!adminCss.includes('.ko-diig-hero')
 if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || !pluginPhp.includes("wp_script_add_data(")
   || !modulePhp.includes('data-ko-divi-insta-carousel')
+  || !modulePhp.includes('responsive_toggle_values')
+  || !modulePhp.includes('data-ko-arrows-desktop')
+  || !modulePhp.includes('data-ko-arrows-tablet')
+  || !modulePhp.includes('data-ko-arrows-phone')
+  || !modulePhp.includes('class="ko_divi_insta_graph__controls"')
   || !modulePhp.includes('aria-roledescription="carousel"')
   || !modulePhp.includes('Previous Instagram post')
   || !modulePhp.includes('Next Instagram post')
+  || !builderSource.includes('responsiveToggleValues')
+  || !builderSource.includes('data-ko-arrows-desktop')
+  || !builderSource.includes('data-ko-arrows-tablet')
+  || !builderSource.includes('data-ko-arrows-phone')
+  || !builderSource.includes('className="ko_divi_insta_graph__controls"')
+  || !builder.includes('data-ko-arrows-desktop')
+  || !builder.includes('data-ko-arrows-tablet')
+  || !builder.includes('data-ko-arrows-phone')
   || !frontendSource.includes("var CAROUSEL_SELECTOR = '[data-ko-divi-insta-carousel]'")
   || !frontendSource.includes("window.matchMedia('(max-width: 1384px)')")
   || !frontendSource.includes('threeCardWidth')
@@ -214,6 +241,12 @@ if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || !frontendSource.includes('updateCardVisibility')
   || !carouselCss.includes('@media (max-width: 1384px)')
   || !carouselCss.includes('--ko-divi-insta-graph-feed-width')
+  || !carouselCss.includes('[data-ko-arrows-desktop="off"]')
+  || !carouselCss.includes('[data-ko-arrows-tablet="off"]')
+  || !carouselCss.includes('[data-ko-arrows-phone="off"]')
+  || !carouselCss.includes('@media (min-width: 981px)')
+  || !carouselCss.includes('@media (min-width: 768px) and (max-width: 980px)')
+  || !carouselCss.includes('@media (max-width: 767px)')
   || !carouselCss.includes('.ko_divi_insta_graph__feed:focus-visible')
   || !carouselCss.includes('font-family: ETmodules')
   || !carouselCss.includes('scroll-snap-type: x proximity')) {

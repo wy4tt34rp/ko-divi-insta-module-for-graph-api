@@ -128,6 +128,24 @@
 	display: none;
 }
 
+@media (min-width: 981px) {
+	.ko_divi_insta_graph__carousel[data-ko-arrows-desktop="off"] .ko_divi_insta_graph__controls {
+		display: none;
+	}
+}
+
+@media (min-width: 768px) and (max-width: 980px) {
+	.ko_divi_insta_graph__carousel[data-ko-arrows-tablet="off"] .ko_divi_insta_graph__controls {
+		display: none;
+	}
+}
+
+@media (max-width: 767px) {
+	.ko_divi_insta_graph__carousel[data-ko-arrows-phone="off"] .ko_divi_insta_graph__controls {
+		display: none;
+	}
+}
+
 .ko_divi_insta_graph__arrow {
 	display: inline-flex;
 	align-items: center;

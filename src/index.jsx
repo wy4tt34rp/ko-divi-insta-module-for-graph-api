@@ -18,6 +18,33 @@ const settingEnabled = (attrs, group, name, fallback = false) => (
   settingValue(attrs, group, name, fallback ? 'on' : 'off') === 'on'
 );
 
+const responsiveToggleValues = (attrs, group, name, fallback = false) => {
+  const setting = attrs?.[group]?.advanced?.[name];
+  const fallbackValue = fallback ? 'on' : 'off';
+
+  if (setting === 'on' || setting === 'off') {
+    return {
+      desktop: setting,
+      tablet: setting,
+      phone: setting,
+    };
+  }
+
+  let inherited = fallbackValue;
+  return ['desktop', 'tablet', 'phone'].reduce((values, device) => {
+    const deviceValue = setting?.[device]?.value;
+
+    if (deviceValue === 'on' || deviceValue === 'off') {
+      inherited = deviceValue;
+    }
+
+    return {
+      ...values,
+      [device]: inherited,
+    };
+  }, {});
+};
+
 const clampPostCount = (value) => {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? Math.max(1, Math.min(12, parsed)) : 3;
@@ -113,6 +140,7 @@ const InstagramCard = ({
 
 const InstagramCarousel = ({
   ariaLabel,
+  arrowVisibility,
   aspectRatio,
   id,
   items,
@@ -318,6 +346,9 @@ const InstagramCarousel = ({
   return (
     <div
       className="ko_divi_insta_graph__carousel"
+      data-ko-arrows-desktop={arrowVisibility.desktop}
+      data-ko-arrows-tablet={arrowVisibility.tablet}
+      data-ko-arrows-phone={arrowVisibility.phone}
       role="region"
       aria-roledescription="carousel"
       aria-label={ariaLabel}
@@ -397,6 +428,12 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
   const postCount = clampPostCount(settingValue(attrs, 'feedOptions', 'postCount', '6'));
   const showCaptions = settingEnabled(attrs, 'feedOptions', 'showCaptions', false);
   const openNewTab = settingEnabled(attrs, 'feedOptions', 'openNewTab', true);
+  const arrowVisibility = responsiveToggleValues(
+    attrs,
+    'feedOptions',
+    'showArrows',
+    true,
+  );
   const ariaLabel = settingValue(
     attrs,
     'feedOptions',
@@ -459,6 +496,7 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
       {!isLoading && items.length > 0 && (
         <InstagramCarousel
           ariaLabel={ariaLabel}
+          arrowVisibility={arrowVisibility}
           aspectRatio={aspectRatio}
           id={id}
           items={items.slice(0, postCount)}

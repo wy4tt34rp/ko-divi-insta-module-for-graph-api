@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -53,6 +53,10 @@ in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.4.0 =
+* Added a responsive Show Navigation Arrows module setting for desktop, tablet, and phone.
+* Preserved swipe, touch scrolling, and keyboard navigation when arrows are hidden.
 
 = 1.3.1 =
 * Added administrator-triggered Meta token validity and expiration inspection.
