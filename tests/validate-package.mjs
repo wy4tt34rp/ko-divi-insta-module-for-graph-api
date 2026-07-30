@@ -22,11 +22,11 @@ const carouselCss = fs.readFileSync(
 );
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.1.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.1.0'")
-  || packageJson.version !== '1.1.0'
-  || !readme.includes('Stable tag: 1.1.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.1.0.');
+if (!pluginPhp.includes('Version:           1.2.0')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.2.0'")
+  || packageJson.version !== '1.2.0'
+  || !readme.includes('Stable tag: 1.2.0')) {
+  throw new Error('Release version identifiers are not synchronized at 1.2.0.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -80,6 +80,7 @@ for (const file of [
   'assets/js/ko-divi-insta-module-for-graph-api-builder.js',
   'assets/js/ko-divi-insta-module-for-graph-api-frontend.js',
   'src/frontend.js',
+  'tests/test-admin-token-guide.php',
   'uninstall.php',
 ]) {
   if (!fs.existsSync(path.join(root, file))) {
@@ -114,6 +115,9 @@ if (!pluginPhp.includes("add_action( 'ko_divi_insta_graph_daily_health_check'")
 }
 
 if (!adminPhp.includes('render_token_refresh_notice')
+  || !adminPhp.includes('render_token_refresh_guide')
+  || !adminPhp.includes('render_connection_details')
+  || !adminPhp.includes('format_health_time')
   || !adminPhp.includes('remove_access_token')
   || !adminPhp.includes('add_options_page')
   || !adminPhp.includes("admin_url( 'options-general.php' )")
@@ -124,6 +128,23 @@ if (!adminPhp.includes('render_token_refresh_notice')
   || !apiPhp.includes('get_configuration_fingerprint')
   || !apiPhp.includes("array( 102, 190 )")) {
   throw new Error('The token lifecycle and refresh notice paths are incomplete.');
+}
+
+for (const tokenGuideRequirement of [
+  'https://developers.facebook.com/apps/',
+  'https://developers.facebook.com/tools/explorer/',
+  'https://developers.facebook.com/tools/debug/accesstoken/',
+  'https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived/',
+  'me/accounts?fields=id,name,access_token,instagram_business_account',
+  'Replace a Token and Create a Durable Page Token',
+  'Why this plugin does not silently auto-renew',
+  'Expires is Never',
+  'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN',
+  'Scheduled expiration:',
+]) {
+  if (!adminPhp.includes(tokenGuideRequirement)) {
+    throw new Error(`Missing token refresh guidance: ${tokenGuideRequirement}`);
+  }
 }
 
 if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')

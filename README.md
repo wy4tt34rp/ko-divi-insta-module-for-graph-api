@@ -7,6 +7,24 @@ The feed uses an accessible horizontal carousel with previous and next
 controls, touch scrolling, keyboard navigation, and a partial-card preview on
 narrower screens.
 
+## Token lifecycle
+
+Meta controls token lifetimes. The Settings screen includes a guided workflow
+with direct links to Meta Apps, Graph API Explorer, Access Token Debugger, and
+Meta's official long-lived token documentation.
+
+The supported durable setup is:
+
+1. Generate and extend a User token.
+2. Use that long-lived User token to request the connected Page records.
+3. Store the resulting Page access token, which Meta documents as having no
+   scheduled expiration.
+
+The plugin does not store a Meta App Secret or a User token. It does not claim
+to silently auto-renew because Meta requires interactive login after expiration
+or revocation. A daily health check continues to warn administrators if Meta
+invalidates the configured Page token.
+
 ## Security model
 
 - The Meta access token is read only by PHP.

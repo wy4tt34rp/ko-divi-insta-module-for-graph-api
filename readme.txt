@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -30,6 +30,11 @@ precedence. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.2.0 =
+* Added a guided durable Page-token workflow with direct links to Meta tools and documentation.
+* Clarified why server-side auto-renew cannot recover from expiration or revocation without an interactive Meta login.
+* Linked token rejection notices directly to the replacement instructions.
 
 = 1.1.0 =
 * Added matching previous and next carousel arrows with one-post looping navigation.
