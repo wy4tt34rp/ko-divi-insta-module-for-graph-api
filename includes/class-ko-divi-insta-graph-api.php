@@ -300,26 +300,140 @@ final class Instagram_API {
 	}
 
 	/**
+	 * Inspect the effective Page token through Meta's debug-token endpoint.
+	 *
+	 * Meta requires the Page token in the request query and an App access token
+	 * for authorization. Only normalized, non-sensitive metadata is returned or
+	 * stored. A request or schema failure preserves the last successful metadata.
+	 *
+	 * @return array<string, bool|int|string>|\WP_Error Normalized expiration metadata or a sanitized error.
+	 */
+	public static function inspect_token_expiration() {
+		$page_token = self::get_access_token();
+		$app_id     = self::get_app_id();
+		$app_secret = self::get_app_secret();
+
+		if ( '' === $page_token || '' === $app_id || '' === $app_secret ) {
+			return new \WP_Error(
+				'ko_divi_insta_graph_expiration_not_configured',
+				__( 'The secure credentials required for token inspection are not configured.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		$url = add_query_arg(
+			array(
+				'input_token' => $page_token,
+			),
+			sprintf(
+				'https://graph.facebook.com/%s/debug_token',
+				self::GRAPH_VERSION
+			)
+		);
+		$app_access_token = $app_id . '|' . $app_secret;
+		$decoded          = self::request_private_graph_json( $url, $app_access_token );
+
+		unset( $app_access_token, $app_secret, $page_token, $url );
+
+		if ( is_wp_error( $decoded ) ) {
+			self::record_expiration_inspection_failure();
+
+			return new \WP_Error(
+				'ko_divi_insta_graph_expiration_request_failed',
+				__( 'Meta could not complete the token expiration inspection.', 'ko-divi-insta-module-for-graph-api' )
+			);
+		}
+
+		$metadata = self::normalize_expiration_response( $decoded, $app_id );
+		unset( $decoded );
+
+		if ( is_wp_error( $metadata ) ) {
+			self::record_expiration_inspection_failure();
+
+			return $metadata;
+		}
+
+		$checked_at                                  = time();
+		$health                                      = self::get_health_status();
+		$health['expiration_status']                 = $metadata['expiration_status'];
+		$health['expiration_checked_at']             = $checked_at;
+		$health['expiration_success_at']             = $checked_at;
+		$health['expiration_failure_at']             = 0;
+		$health['expiration_failure_count']          = 0;
+		$health['token_type_status']                 = $metadata['token_type_status'];
+		$health['app_id_matches']                    = $metadata['app_id_matches'];
+		$health['expires_state']                     = $metadata['expires_state'];
+		$health['expires_at']                        = $metadata['expires_at'];
+		$health['data_access_expires_state']         = $metadata['data_access_expires_state'];
+		$health['data_access_expires_at']            = $metadata['data_access_expires_at'];
+
+		self::save_health_status( $health );
+
+		return self::evaluate_stored_expiration();
+	}
+
+	/**
+	 * Apply locally stored invalidity and expiration deadlines without a request.
+	 *
+	 * This method is safe for a daily health task because it performs no network
+	 * introspection. Feed success remains authoritative for all conditions except
+	 * a confirmed invalid token or a stored token deadline that has elapsed.
+	 *
+	 * @return array<string, bool|int|string> Normalized stored expiration metadata.
+	 */
+	public static function evaluate_stored_expiration(): array {
+		$health        = self::get_health_status();
+		$needs_refresh = 'invalid' === $health['expiration_status']
+			|| (
+				'scheduled' === $health['expires_state']
+				&& $health['expires_at'] > 0
+				&& $health['expires_at'] <= time()
+			);
+
+		if ( $needs_refresh && empty( $health['needs_refresh'] ) ) {
+			$health['needs_refresh'] = true;
+			self::save_health_status( $health );
+		}
+
+		return self::get_public_expiration_metadata( $health );
+	}
+
+	/**
 	 * Return non-sensitive connection health information.
 	 *
-	 * @return array{needs_refresh: bool, token_saved_at: int, last_checked_at: int, last_success_at: int, last_failure_at: int, configuration_fingerprint: string}
+	 * @return array<string, bool|int|string>
 	 */
 	public static function get_health_status(): array {
 		$saved = get_option( self::HEALTH_OPTION_KEY, array() );
 		$saved = is_array( $saved ) ? $saved : array();
 
 		$health = array(
-			'needs_refresh'            => ! empty( $saved['needs_refresh'] ),
-			'token_saved_at'           => isset( $saved['token_saved_at'] ) ? absint( $saved['token_saved_at'] ) : 0,
-			'last_checked_at'          => isset( $saved['last_checked_at'] ) ? absint( $saved['last_checked_at'] ) : 0,
-			'last_success_at'          => isset( $saved['last_success_at'] ) ? absint( $saved['last_success_at'] ) : 0,
-			'last_failure_at'          => isset( $saved['last_failure_at'] ) ? absint( $saved['last_failure_at'] ) : 0,
+			'needs_refresh'             => ! empty( $saved['needs_refresh'] ),
+			'token_saved_at'            => isset( $saved['token_saved_at'] ) ? absint( $saved['token_saved_at'] ) : 0,
+			'last_checked_at'           => isset( $saved['last_checked_at'] ) ? absint( $saved['last_checked_at'] ) : 0,
+			'last_success_at'           => isset( $saved['last_success_at'] ) ? absint( $saved['last_success_at'] ) : 0,
+			'last_failure_at'           => isset( $saved['last_failure_at'] ) ? absint( $saved['last_failure_at'] ) : 0,
 			'configuration_fingerprint' => isset( $saved['configuration_fingerprint'] )
 				? substr( preg_replace( '/[^a-f0-9]/', '', strtolower( (string) $saved['configuration_fingerprint'] ) ), 0, 64 )
 				: '',
+			'expiration_status'         => self::sanitize_expiration_status( $saved['expiration_status'] ?? '' ),
+			'expiration_checked_at'     => isset( $saved['expiration_checked_at'] ) ? absint( $saved['expiration_checked_at'] ) : 0,
+			'expiration_success_at'     => isset( $saved['expiration_success_at'] ) ? absint( $saved['expiration_success_at'] ) : 0,
+			'expiration_failure_at'     => isset( $saved['expiration_failure_at'] ) ? absint( $saved['expiration_failure_at'] ) : 0,
+			'expiration_failure_count'  => isset( $saved['expiration_failure_count'] ) ? min( 1000, absint( $saved['expiration_failure_count'] ) ) : 0,
+			'token_type_status'         => self::sanitize_token_type_status( $saved['token_type_status'] ?? '' ),
+			'app_id_matches'            => ! empty( $saved['app_id_matches'] ),
+			'expires_state'             => self::sanitize_expiration_state( $saved['expires_state'] ?? '' ),
+			'expires_at'                => isset( $saved['expires_at'] ) ? absint( $saved['expires_at'] ) : 0,
+			'data_access_expires_state' => self::sanitize_expiration_state( $saved['data_access_expires_state'] ?? '' ),
+			'data_access_expires_at'    => isset( $saved['data_access_expires_at'] ) ? absint( $saved['data_access_expires_at'] ) : 0,
+			'expiration_fingerprint'    => isset( $saved['expiration_fingerprint'] )
+				? substr( preg_replace( '/[^a-f0-9]/', '', strtolower( (string) $saved['expiration_fingerprint'] ) ), 0, 64 )
+				: '',
 		);
 
-		$current_fingerprint = self::get_configuration_fingerprint();
+		$current_fingerprint            = self::get_configuration_fingerprint();
+		$current_expiration_fingerprint = self::get_expiration_fingerprint();
+		$health_changed                 = false;
 
 		if ( ! hash_equals( $health['configuration_fingerprint'], $current_fingerprint ) ) {
 			$health['needs_refresh']            = false;
@@ -328,7 +442,16 @@ final class Instagram_API {
 			$health['last_success_at']          = 0;
 			$health['last_failure_at']          = 0;
 			$health['configuration_fingerprint'] = $current_fingerprint;
+			$health_changed                      = true;
+		}
 
+		if ( ! hash_equals( $health['expiration_fingerprint'], $current_expiration_fingerprint ) ) {
+			$health                           = self::reset_expiration_metadata( $health );
+			$health['expiration_fingerprint'] = $current_expiration_fingerprint;
+			$health_changed                   = true;
+		}
+
+		if ( $health_changed ) {
 			self::save_health_status( $health );
 		}
 
@@ -597,6 +720,154 @@ final class Instagram_API {
 	}
 
 	/**
+	 * Normalize a debug-token response without retaining Meta identifiers.
+	 *
+	 * @param array<string, mixed> $decoded         Decoded Meta response.
+	 * @param string               $expected_app_id Configured numeric App ID.
+	 * @return array<string, bool|int|string>|\WP_Error
+	 */
+	private static function normalize_expiration_response( array $decoded, string $expected_app_id ) {
+		if ( ! isset( $decoded['data'] ) || ! is_array( $decoded['data'] ) ) {
+			return self::expiration_response_error();
+		}
+
+		$data = $decoded['data'];
+
+		if ( ! array_key_exists( 'is_valid', $data ) || ! is_bool( $data['is_valid'] ) ) {
+			return self::expiration_response_error();
+		}
+
+		$is_valid         = $data['is_valid'];
+		$reported_app_id  = '';
+		$reported_type    = '';
+		$app_id_matches   = false;
+		$token_type_state = 'unknown';
+
+		if ( isset( $data['app_id'] ) && is_scalar( $data['app_id'] ) ) {
+			$app_id_value = trim( (string) $data['app_id'] );
+
+			if ( preg_match( '/^\d+$/', $app_id_value ) ) {
+				$reported_app_id = self::sanitize_app_id( $app_id_value );
+			}
+		}
+
+		if ( isset( $data['type'] ) && is_scalar( $data['type'] ) ) {
+			$reported_type = strtoupper(
+				substr(
+					preg_replace( '/[^A-Za-z_]/', '', (string) $data['type'] ),
+					0,
+					32
+				)
+			);
+		}
+
+		if ( $is_valid && ( '' === $reported_app_id || '' === $reported_type ) ) {
+			return self::expiration_response_error();
+		}
+
+		if ( '' !== $reported_app_id ) {
+			$app_id_matches = hash_equals( $expected_app_id, $reported_app_id );
+		}
+
+		if ( 'PAGE' === $reported_type ) {
+			$token_type_state = 'page';
+		} elseif ( '' !== $reported_type ) {
+			$token_type_state = 'other';
+		}
+
+		$expiration             = self::normalize_meta_expiration_field( $data, 'expires_at' );
+		$data_access_expiration = self::normalize_meta_expiration_field( $data, 'data_access_expires_at' );
+		$status                 = 'invalid';
+
+		if ( $is_valid ) {
+			if ( ! $app_id_matches ) {
+				$status = 'app_mismatch';
+			} elseif ( 'page' !== $token_type_state ) {
+				$status = 'type_mismatch';
+			} else {
+				$status = 'valid';
+			}
+		}
+
+		return array(
+			'expiration_status'         => $status,
+			'token_type_status'         => $token_type_state,
+			'app_id_matches'            => $app_id_matches,
+			'expires_state'             => $expiration['state'],
+			'expires_at'                => $expiration['timestamp'],
+			'data_access_expires_state' => $data_access_expiration['state'],
+			'data_access_expires_at'    => $data_access_expiration['timestamp'],
+		);
+	}
+
+	/**
+	 * Normalize one optional Meta expiration timestamp.
+	 *
+	 * A returned zero explicitly means that Meta reports no scheduled
+	 * expiration. A missing, negative, overflowing, or malformed value remains
+	 * unknown rather than being interpreted as "never".
+	 *
+	 * @param array<string, mixed> $data Meta debug-token data.
+	 * @param string               $key  Response field name.
+	 * @return array{state: string, timestamp: int}
+	 */
+	private static function normalize_meta_expiration_field( array $data, string $key ): array {
+		if ( ! array_key_exists( $key, $data ) || ! is_scalar( $data[ $key ] ) || is_bool( $data[ $key ] ) ) {
+			return array(
+				'state'     => 'unknown',
+				'timestamp' => 0,
+			);
+		}
+
+		$value = trim( (string) $data[ $key ] );
+
+		if ( ! preg_match( '/^\d+$/', $value ) ) {
+			return array(
+				'state'     => 'unknown',
+				'timestamp' => 0,
+			);
+		}
+
+		$normalized_value = ltrim( $value, '0' );
+
+		if ( '' === $normalized_value ) {
+			return array(
+				'state'     => 'none',
+				'timestamp' => 0,
+			);
+		}
+
+		$maximum = (string) PHP_INT_MAX;
+
+		if ( strlen( $normalized_value ) > strlen( $maximum )
+			|| (
+				strlen( $normalized_value ) === strlen( $maximum )
+				&& strcmp( $normalized_value, $maximum ) > 0
+			)
+		) {
+			return array(
+				'state'     => 'unknown',
+				'timestamp' => 0,
+			);
+		}
+
+		return array(
+			'state'     => 'scheduled',
+			'timestamp' => (int) $normalized_value,
+		);
+	}
+
+	/**
+	 * Return a fixed error for malformed debug-token data.
+	 */
+	private static function expiration_response_error(): \WP_Error {
+		return new \WP_Error(
+			'ko_divi_insta_graph_expiration_response_invalid',
+			__( 'Meta returned an invalid token inspection response.', 'ko-divi-insta-module-for-graph-api' )
+		);
+	}
+
+	/**
 	 * Request media from the connected Instagram Business Account.
 	 *
 	 * The token is sent only in the Authorization header. It is never placed in
@@ -839,18 +1110,91 @@ final class Instagram_API {
 	}
 
 	/**
+	 * Record an unavailable introspection attempt without erasing prior metadata.
+	 */
+	private static function record_expiration_inspection_failure(): void {
+		$checked_at                              = time();
+		$health                                  = self::get_health_status();
+		$health['expiration_checked_at']         = $checked_at;
+		$health['expiration_failure_at']         = $checked_at;
+		$health['expiration_failure_count']      = min(
+			1000,
+			absint( $health['expiration_failure_count'] ) + 1
+		);
+
+		self::save_health_status( $health );
+	}
+
+	/**
+	 * Reset only metadata tied to the token and App inspection credentials.
+	 *
+	 * @param array<string, mixed> $health Existing normalized health state.
+	 * @return array<string, mixed>
+	 */
+	private static function reset_expiration_metadata( array $health ): array {
+		$health['expiration_status']             = 'unknown';
+		$health['expiration_checked_at']         = 0;
+		$health['expiration_success_at']         = 0;
+		$health['expiration_failure_at']         = 0;
+		$health['expiration_failure_count']      = 0;
+		$health['token_type_status']             = 'unknown';
+		$health['app_id_matches']                = false;
+		$health['expires_state']                 = 'unknown';
+		$health['expires_at']                    = 0;
+		$health['data_access_expires_state']     = 'unknown';
+		$health['data_access_expires_at']        = 0;
+
+		return $health;
+	}
+
+	/**
+	 * Select the non-sensitive expiration fields exposed by public methods.
+	 *
+	 * @param array<string, mixed> $health Normalized health state.
+	 * @return array<string, bool|int|string>
+	 */
+	private static function get_public_expiration_metadata( array $health ): array {
+		return array(
+			'needs_refresh'                 => ! empty( $health['needs_refresh'] ),
+			'expiration_status'             => self::sanitize_expiration_status( $health['expiration_status'] ?? '' ),
+			'expiration_checked_at'         => isset( $health['expiration_checked_at'] ) ? absint( $health['expiration_checked_at'] ) : 0,
+			'expiration_success_at'         => isset( $health['expiration_success_at'] ) ? absint( $health['expiration_success_at'] ) : 0,
+			'expiration_failure_at'         => isset( $health['expiration_failure_at'] ) ? absint( $health['expiration_failure_at'] ) : 0,
+			'expiration_failure_count'      => isset( $health['expiration_failure_count'] ) ? min( 1000, absint( $health['expiration_failure_count'] ) ) : 0,
+			'token_type_status'             => self::sanitize_token_type_status( $health['token_type_status'] ?? '' ),
+			'app_id_matches'                => ! empty( $health['app_id_matches'] ),
+			'expires_state'                 => self::sanitize_expiration_state( $health['expires_state'] ?? '' ),
+			'expires_at'                    => isset( $health['expires_at'] ) ? absint( $health['expires_at'] ) : 0,
+			'data_access_expires_state'     => self::sanitize_expiration_state( $health['data_access_expires_state'] ?? '' ),
+			'data_access_expires_at'        => isset( $health['data_access_expires_at'] ) ? absint( $health['data_access_expires_at'] ) : 0,
+		);
+	}
+
+	/**
 	 * Save only the allowlisted non-sensitive health fields.
 	 *
 	 * @param array<string, mixed> $health Health values.
 	 */
 	private static function save_health_status( array $health ): void {
 		$safe = array(
-			'needs_refresh'            => ! empty( $health['needs_refresh'] ),
-			'token_saved_at'           => isset( $health['token_saved_at'] ) ? absint( $health['token_saved_at'] ) : 0,
-			'last_checked_at'          => isset( $health['last_checked_at'] ) ? absint( $health['last_checked_at'] ) : 0,
-			'last_success_at'          => isset( $health['last_success_at'] ) ? absint( $health['last_success_at'] ) : 0,
-			'last_failure_at'          => isset( $health['last_failure_at'] ) ? absint( $health['last_failure_at'] ) : 0,
+			'needs_refresh'             => ! empty( $health['needs_refresh'] ),
+			'token_saved_at'            => isset( $health['token_saved_at'] ) ? absint( $health['token_saved_at'] ) : 0,
+			'last_checked_at'           => isset( $health['last_checked_at'] ) ? absint( $health['last_checked_at'] ) : 0,
+			'last_success_at'           => isset( $health['last_success_at'] ) ? absint( $health['last_success_at'] ) : 0,
+			'last_failure_at'           => isset( $health['last_failure_at'] ) ? absint( $health['last_failure_at'] ) : 0,
 			'configuration_fingerprint' => self::get_configuration_fingerprint(),
+			'expiration_status'         => self::sanitize_expiration_status( $health['expiration_status'] ?? '' ),
+			'expiration_checked_at'     => isset( $health['expiration_checked_at'] ) ? absint( $health['expiration_checked_at'] ) : 0,
+			'expiration_success_at'     => isset( $health['expiration_success_at'] ) ? absint( $health['expiration_success_at'] ) : 0,
+			'expiration_failure_at'     => isset( $health['expiration_failure_at'] ) ? absint( $health['expiration_failure_at'] ) : 0,
+			'expiration_failure_count'  => isset( $health['expiration_failure_count'] ) ? min( 1000, absint( $health['expiration_failure_count'] ) ) : 0,
+			'token_type_status'         => self::sanitize_token_type_status( $health['token_type_status'] ?? '' ),
+			'app_id_matches'            => ! empty( $health['app_id_matches'] ),
+			'expires_state'             => self::sanitize_expiration_state( $health['expires_state'] ?? '' ),
+			'expires_at'                => isset( $health['expires_at'] ) ? absint( $health['expires_at'] ) : 0,
+			'data_access_expires_state' => self::sanitize_expiration_state( $health['data_access_expires_state'] ?? '' ),
+			'data_access_expires_at'    => isset( $health['data_access_expires_at'] ) ? absint( $health['data_access_expires_at'] ) : 0,
+			'expiration_fingerprint'    => self::get_expiration_fingerprint(),
 		);
 
 		self::ensure_option_exists();
@@ -865,6 +1209,30 @@ final class Instagram_API {
 	 */
 	private static function get_configuration_fingerprint(): string {
 		$configuration = self::get_user_id() . '|' . self::get_access_token();
+
+		return hash_hmac( 'sha256', $configuration, wp_salt( 'auth' ) );
+	}
+
+	/**
+	 * Build a non-reversible signature for introspection credentials.
+	 *
+	 * This is separate from feed health so App credential rotation invalidates
+	 * only expiration metadata. No credential or Meta identifier is stored.
+	 */
+	private static function get_expiration_fingerprint(): string {
+		$configuration = '';
+
+		foreach (
+			array(
+				self::GRAPH_VERSION,
+				self::get_user_id(),
+				self::get_access_token(),
+				self::get_app_id(),
+				self::get_app_secret(),
+			) as $value
+		) {
+			$configuration .= strlen( $value ) . ':' . $value . ';';
+		}
 
 		return hash_hmac( 'sha256', $configuration, wp_salt( 'auth' ) );
 	}
@@ -892,6 +1260,43 @@ final class Instagram_API {
 		return is_array( $payload )
 			&& isset( $payload['items'] )
 			&& is_array( $payload['items'] );
+	}
+
+	/**
+	 * Sanitize the normalized inspection outcome.
+	 *
+	 * @param mixed $status Candidate state.
+	 */
+	private static function sanitize_expiration_status( $status ): string {
+		$status = strtolower( preg_replace( '/[^a-z_]/i', '', (string) $status ) );
+
+		return in_array(
+			$status,
+			array( 'valid', 'invalid', 'app_mismatch', 'type_mismatch' ),
+			true
+		) ? $status : 'unknown';
+	}
+
+	/**
+	 * Sanitize whether the inspected token is a Page token.
+	 *
+	 * @param mixed $status Candidate state.
+	 */
+	private static function sanitize_token_type_status( $status ): string {
+		$status = strtolower( preg_replace( '/[^a-z]/i', '', (string) $status ) );
+
+		return in_array( $status, array( 'page', 'other' ), true ) ? $status : 'unknown';
+	}
+
+	/**
+	 * Sanitize a reported expiration state.
+	 *
+	 * @param mixed $state Candidate state.
+	 */
+	private static function sanitize_expiration_state( $state ): string {
+		$state = strtolower( preg_replace( '/[^a-z]/i', '', (string) $state ) );
+
+		return in_array( $state, array( 'none', 'scheduled' ), true ) ? $state : 'unknown';
 	}
 
 	/**

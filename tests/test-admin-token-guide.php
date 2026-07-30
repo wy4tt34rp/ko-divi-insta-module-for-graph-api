@@ -4,6 +4,7 @@
  */
 
 define( 'ABSPATH', __DIR__ );
+define( 'DAY_IN_SECONDS', 86400 );
 
 function __( $text ) {
 	return $text;
@@ -79,20 +80,41 @@ foreach (
 	}
 }
 
-if ( false === strpos( $manual_mode, 'use the manual workflow above' ) ) {
+ob_start();
+$method->invoke( null, false, true );
+$assisted_guide = (string) ob_get_clean();
+
+if ( false === strpos( $assisted_guide, 'Use assisted exchange' ) ) {
+	throw new RuntimeException( 'The guide does not link to the assisted exchange.' );
+}
+
+$exchange_method = new ReflectionMethod(
+	\KO\DiviInstaModuleForGraphAPI\Instagram_Admin::class,
+	'render_exchange_tool'
+);
+
+ob_start();
+$exchange_method->invoke( null, false, false, true );
+$manual_exchange = (string) ob_get_clean();
+
+if ( false === strpos( $manual_exchange, 'manual Page token field in Connection settings' )
+	|| false === strpos( $manual_exchange, 'KO_DIVI_INSTA_GRAPH_APP_ID' )
+	|| false === strpos( $manual_exchange, 'KO_DIVI_INSTA_GRAPH_APP_SECRET' )
+) {
 	throw new RuntimeException( 'Manual replacement instructions are missing.' );
 }
 
 ob_start();
-$method->invoke( null, false, true );
+$exchange_method->invoke( null, false, true, true );
 $assisted_mode = (string) ob_get_clean();
 
 foreach (
 	array(
 		'Assisted server exchange',
-		'Current Meta User Token',
+		'One-Time Meta User Token',
 		'Generate and Save Durable Page Token',
 		'used only for this request',
+		'<details class="ko-diig-disclosure" open>',
 	) as $required
 ) {
 	if ( false === strpos( $assisted_mode, $required ) ) {
@@ -101,7 +123,7 @@ foreach (
 }
 
 ob_start();
-$method->invoke( null, true, true );
+$exchange_method->invoke( null, true, true, false );
 $constant_mode = (string) ob_get_clean();
 
 if ( false === strpos( $constant_mode, 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN' )
@@ -110,7 +132,7 @@ if ( false === strpos( $constant_mode, 'KO_DIVI_INSTA_GRAPH_ACCESS_TOKEN' )
 	throw new RuntimeException( 'Constant-backed replacement instructions are missing.' );
 }
 
-if ( preg_match( '/EA[A-Za-z0-9]{20,}/', $manual_mode . $assisted_mode . $constant_mode ) ) {
+if ( preg_match( '/EA[A-Za-z0-9]{20,}/', $manual_mode . $manual_exchange . $assisted_guide . $assisted_mode . $constant_mode ) ) {
 	throw new RuntimeException( 'An access token leaked into the administrator guide.' );
 }
 
@@ -164,6 +186,60 @@ $rejected_details = (string) ob_get_clean();
 
 if ( false === strpos( $rejected_details, 'time:123' ) ) {
 	throw new RuntimeException( 'Current token rejection time is missing.' );
+}
+
+$format_expiration = new ReflectionMethod(
+	\KO\DiviInstaModuleForGraphAPI\Instagram_Admin::class,
+	'format_expiration'
+);
+
+if ( 'No scheduled expiration' !== $format_expiration->invoke( null, 'none', 0 )
+	|| 'Unknown' !== $format_expiration->invoke( null, 'unknown', 0 )
+) {
+	throw new RuntimeException( 'The expiration labels confuse no scheduled expiration with unknown metadata.' );
+}
+
+$expiration_notice = new ReflectionMethod(
+	\KO\DiviInstaModuleForGraphAPI\Instagram_Admin::class,
+	'get_expiration_notice'
+);
+$warning = $expiration_notice->invoke(
+	null,
+	array(
+		'expiration_status'         => 'valid',
+		'expires_state'             => 'scheduled',
+		'expires_at'                => time() + ( 20 * DAY_IN_SECONDS ),
+		'data_access_expires_state' => 'unknown',
+		'data_access_expires_at'    => 0,
+	)
+);
+$urgent = $expiration_notice->invoke(
+	null,
+	array(
+		'expiration_status'         => 'valid',
+		'expires_state'             => 'scheduled',
+		'expires_at'                => time() + ( 6 * DAY_IN_SECONDS ),
+		'data_access_expires_state' => 'unknown',
+		'data_access_expires_at'    => 0,
+	)
+);
+$data_expired = $expiration_notice->invoke(
+	null,
+	array(
+		'expiration_status'         => 'valid',
+		'expires_state'             => 'none',
+		'expires_at'                => 0,
+		'data_access_expires_state' => 'scheduled',
+		'data_access_expires_at'    => time() - 1,
+	)
+);
+
+if ( 'warning' !== ( $warning['type'] ?? '' )
+	|| 'error' !== ( $urgent['type'] ?? '' )
+	|| 'error' !== ( $data_expired['type'] ?? '' )
+	|| false === strpos( $data_expired['heading'] ?? '', 'reauthorization' )
+) {
+	throw new RuntimeException( 'Administrator expiration warning thresholds are incorrect.' );
 }
 
 echo "Administrator token guide passed.\n";

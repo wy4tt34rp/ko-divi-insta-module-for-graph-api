@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -37,12 +37,30 @@ User token in a server-side request URL, so HTTP request debugging or logging
 should be disabled during the exchange. Meta still requires interactive login
 after expired or revoked User authorization.
 
+The Settings screen can inspect a Page token with Meta's debug-token endpoint.
+The Page token must appear in that server-side request URL, so HTTP request
+debugging or logging should also be disabled during an expiration check. For
+that inspection, the App ID and App Secret are used only in the Authorization
+header. The plugin stores only normalized validity and expiration status, not
+Meta's raw response.
+Assisted exchange performs this inspection once after saving a new Page token.
+The daily health job evaluates the saved deadlines locally and continues using
+a fresh Instagram media request to detect revocation or permission failures.
+
 The settings screen can also store the Instagram account ID and Page token.
 Constants always take precedence. The App ID and App Secret are never stored
 in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.3.1 =
+* Added administrator-triggered Meta token validity and expiration inspection.
+* Added separate Page-token and data-access expiration reporting with 30-day and 7-day administrator warnings.
+* Added local daily deadline evaluation without sending the Page token through the debug endpoint each day.
+* Preserved the last successful expiration metadata when Meta is temporarily unavailable.
+* Moved the one-time User-token exchange higher on the Settings screen and collapsed replacement controls after a healthy connection.
+* Renamed the exchange field to One-Time Meta User Token and clarified when it is needed.
 
 = 1.3.0 =
 * Redesigned the Settings screen to match the Vela Link Manager admin presentation.

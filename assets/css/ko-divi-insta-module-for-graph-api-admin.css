@@ -241,11 +241,10 @@
 
 .ko-diig-exchange {
 	margin-top: 18px;
-	padding-top: 18px;
-	border-top: 1px solid #dcdcde;
 }
 
-.ko-diig-exchange label {
+.ko-diig-exchange label,
+.ko-diig-disclosure label {
 	display: block;
 	margin-bottom: 7px;
 	font-weight: 700;
@@ -257,6 +256,40 @@
 
 .ko-diig-exchange .description {
 	max-width: 780px;
+}
+
+.ko-diig-disclosure {
+	margin-top: 14px;
+	border: 1px solid #dcdcde;
+	background: #fff;
+}
+
+.ko-diig-disclosure > summary {
+	padding: 14px 16px;
+	cursor: pointer;
+	font-weight: 700;
+}
+
+.ko-diig-disclosure > summary:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+.ko-diig-disclosure[open] > summary {
+	border-bottom: 1px solid #dcdcde;
+	background: #f6f7f7;
+}
+
+.ko-diig-disclosure__content {
+	padding: 16px;
+}
+
+.ko-diig-disclosure__content > :first-child {
+	margin-top: 0;
+}
+
+.ko-diig-disclosure__content > :last-child {
+	margin-bottom: 0;
 }
 
 @media (max-width: 1100px) {

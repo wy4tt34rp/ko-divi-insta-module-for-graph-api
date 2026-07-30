@@ -26,11 +26,11 @@ const adminCss = fs.readFileSync(
 );
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.3.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.3.0'")
-  || packageJson.version !== '1.3.0'
-  || !readme.includes('Stable tag: 1.3.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.3.0.');
+if (!pluginPhp.includes('Version:           1.3.1')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.3.1'")
+  || packageJson.version !== '1.3.1'
+  || !readme.includes('Stable tag: 1.3.1')) {
+  throw new Error('Release version identifiers are not synchronized at 1.3.1.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -89,6 +89,7 @@ for (const file of [
   'tests/test-admin-design.php',
   'tests/test-admin-token-guide.php',
   'tests/test-assisted-token-exchange.php',
+  'tests/test-token-expiration.php',
   'uninstall.php',
 ]) {
   if (!fs.existsSync(path.join(root, file))) {
@@ -130,6 +131,9 @@ if (!adminPhp.includes('render_token_refresh_notice')
   || !adminPhp.includes('format_health_time')
   || !adminPhp.includes('enqueue_admin_assets')
   || !adminPhp.includes('handle_generate_page_token')
+  || !adminPhp.includes('handle_check_expiration')
+  || !adminPhp.includes("check_admin_referer( 'ko_divi_insta_graph_check_expiration' )")
+  || !adminPhp.includes('Check Token Expiration')
   || !adminPhp.includes("check_admin_referer( 'ko_divi_insta_graph_generate_page_token' )")
   || !adminPhp.includes("unset( $_POST['user_token'] )")
   || !adminPhp.includes('$page_token->get_error_code()')
@@ -144,6 +148,10 @@ if (!adminPhp.includes('render_token_refresh_notice')
   || !apiPhp.includes('mark_credentials_changed')
   || !apiPhp.includes('get_configuration_fingerprint')
   || !apiPhp.includes('create_durable_page_token')
+  || !apiPhp.includes('inspect_token_expiration')
+  || !apiPhp.includes('evaluate_stored_expiration')
+  || !apiPhp.includes('/debug_token')
+  || !apiPhp.includes('data_access_expires_at')
   || !apiPhp.includes('find_page_token_for_instagram_account')
   || !apiPhp.includes('PAGE_LOOKUP_PAGE_LIMIT')
   || !apiPhp.includes("$query['after']")
@@ -163,6 +171,8 @@ for (const tokenGuideRequirement of [
   'Create or replace a durable Page token',
   'What wp-config.php enables',
   'Assisted server exchange',
+  'One-Time Meta User Token',
+  'Check Token Expiration',
   'cannot create User authorization',
   'KO_DIVI_INSTA_GRAPH_APP_ID',
   'KO_DIVI_INSTA_GRAPH_APP_SECRET',
@@ -181,6 +191,7 @@ if (!adminCss.includes('.ko-diig-hero')
   || !adminCss.includes('.ko-diig-guide-steps')
   || !adminCss.includes('.ko-diig-guide-steps > li')
   || !adminCss.includes('.ko-diig-wrap .notice')
+  || !adminCss.includes('.ko-diig-disclosure')
   || !adminCss.includes('@media (max-width: 782px)')
   || !adminPhp.includes('assets/images/vela-logo-white.svg')
   || !adminPhp.includes('<ol class="ko-diig-guide-steps">')

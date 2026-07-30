@@ -27,8 +27,11 @@ Page token, and saves only that Page token. The submitted and intermediate User
 tokens are not saved to WordPress.
 
 This is not silent auto-renewal. Meta requires interactive login after expired
-or revoked User authorization. A daily health check continues to warn
-administrators if Meta invalidates the configured Page token.
+or revoked User authorization. Administrators can run a server-side token
+inspection from the Settings screen. The plugin records only normalized
+validity and expiration metadata, then evaluates those stored deadlines
+locally during the daily health check. A fresh Instagram media request remains
+the operational check for revocation and permission failures.
 
 ## Security model
 
@@ -40,11 +43,16 @@ administrators if Meta invalidates the configured Page token.
 - Meta's documented exchange includes the App Secret and User token in the
   server-side request URL. Run the assisted exchange only on a trusted site
   while HTTP request debugging and logging are disabled.
+- Meta's debug-token endpoint requires the inspected Page token in its
+  server-side request URL. Keep HTTP request debugging and logging disabled
+  during Check Token Expiration. The App access token is sent in the
+  Authorization header, and the plugin does not store Meta's raw response.
 - The published page is server-rendered.
 - The Visual Builder preview uses an authenticated WordPress REST endpoint.
 - The REST response contains normalized public media fields only.
 - Feed responses are cached to limit Meta API requests.
-- A daily server-side health check warns administrators if Meta rejects the token.
+- A daily server-side health check warns administrators if Meta rejects the
+  token or a recorded token or data-access deadline approaches.
 
 ## Configuration
 

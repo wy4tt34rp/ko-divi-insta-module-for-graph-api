@@ -139,6 +139,8 @@ foreach (
 		'<ol class="ko-diig-guide-steps">',
 		'What wp-config.php enables',
 		'Assisted server exchange',
+		'Check Token Expiration',
+		'ko-diig-disclosure',
 		'aria-describedby="ko-divi-insta-graph-access-token-description"',
 	) as $required
 ) {
