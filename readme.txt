@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -30,6 +30,12 @@ precedence. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added matching previous and next carousel arrows with one-post looping navigation.
+* Added swipe, keyboard, and scroll-snap navigation.
+* Added a responsive partial-card preview beginning at 1384px.
+* Increased the default feed size from three to six posts.
 
 = 1.0.1 =
 * Moved connection configuration from Tools to Settings.

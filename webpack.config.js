@@ -2,7 +2,10 @@ const path = require('path');
 
 module.exports = {
   mode: process.env.NODE_ENV === 'development' ? 'development' : 'production',
-  entry: './src/index.jsx',
+  entry: {
+    'ko-divi-insta-module-for-graph-api-builder': './src/index.jsx',
+    'ko-divi-insta-module-for-graph-api-frontend': './src/frontend.js',
+  },
   externals: {
     react: ['vendor', 'React'],
     '@wordpress/hooks': ['vendor', 'wp', 'hooks'],
@@ -33,7 +36,7 @@ module.exports = {
     extensions: ['.js', '.jsx', '.json'],
   },
   output: {
-    filename: 'ko-divi-insta-module-for-graph-api-builder.js',
+    filename: '[name].js',
     path: path.resolve(__dirname, 'assets/js'),
   },
   devtool: false,

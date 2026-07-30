@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       KO: Divi Insta Module for Graph API
  * Description:       Adds a native Divi 5 Instagram feed module with secure server-side Meta Graph API access.
- * Version:           1.0.1
+ * Version:           1.1.0
  * Author:            KO
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KO_DIVI_INSTA_GRAPH_VERSION', '1.0.1' );
+define( 'KO_DIVI_INSTA_GRAPH_VERSION', '1.1.0' );
 define( 'KO_DIVI_INSTA_GRAPH_FILE', __FILE__ );
 define( 'KO_DIVI_INSTA_GRAPH_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KO_DIVI_INSTA_GRAPH_PATH', KO_DIVI_INSTA_GRAPH_DIR );
@@ -62,6 +62,23 @@ function ko_divi_insta_graph_enqueue_frontend_assets() {
 		KO_DIVI_INSTA_GRAPH_URL . 'assets/css/ko-divi-insta-module-for-graph-api.css',
 		array(),
 		KO_DIVI_INSTA_GRAPH_VERSION
+	);
+
+	if ( function_exists( 'et_core_is_fb_enabled' ) && et_core_is_fb_enabled() ) {
+		return;
+	}
+
+	wp_enqueue_script(
+		'ko-divi-insta-module-for-graph-api-frontend',
+		KO_DIVI_INSTA_GRAPH_URL . 'assets/js/ko-divi-insta-module-for-graph-api-frontend.js',
+		array(),
+		KO_DIVI_INSTA_GRAPH_VERSION,
+		true
+	);
+	wp_script_add_data(
+		'ko-divi-insta-module-for-graph-api-frontend',
+		'strategy',
+		'defer'
 	);
 }
 add_action( 'wp_enqueue_scripts', 'ko_divi_insta_graph_enqueue_frontend_assets' );

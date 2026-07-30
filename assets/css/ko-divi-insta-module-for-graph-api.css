@@ -3,22 +3,64 @@
 	--ko-divi-insta-graph-horizontal-gap: 24px;
 	--ko-divi-insta-graph-vertical-gap: 24px;
 	--ko-divi-insta-graph-card-radius: 14px;
+	--ko-divi-insta-graph-full-cards: 3;
+	--ko-divi-insta-graph-card-width: calc(33.333333% - 16px);
 	width: 100%;
+	min-width: 0;
+	color: inherit;
+}
+
+.ko_divi_insta_graph,
+.ko_divi_insta_graph * {
+	box-sizing: border-box;
+}
+
+.ko_divi_insta_graph__carousel {
+	--ko-divi-insta-graph-feed-width: 100%;
+	width: 100%;
+	min-width: 0;
 }
 
 .ko_divi_insta_graph__feed {
-	display: grid;
-	grid-template-columns: repeat(var(--ko-divi-insta-graph-columns), minmax(0, 1fr));
-	column-gap: var(--ko-divi-insta-graph-horizontal-gap);
-	row-gap: var(--ko-divi-insta-graph-vertical-gap);
-	width: 100%;
+	position: relative;
+	display: flex;
+	flex-flow: row nowrap;
+	align-items: flex-start;
+	gap: var(--ko-divi-insta-graph-horizontal-gap);
+	width: var(--ko-divi-insta-graph-feed-width);
+	max-width: 100%;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+	overscroll-behavior-x: contain;
+	scroll-behavior: smooth;
+	scroll-snap-type: x proximity;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+
+.ko_divi_insta_graph__feed::-webkit-scrollbar {
+	display: none;
+}
+
+.ko_divi_insta_graph__feed:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 2px;
 }
 
 .ko_divi_insta_graph__card {
 	display: block;
+	flex: 0 0 var(--ko-divi-insta-graph-card-width);
+	width: var(--ko-divi-insta-graph-card-width);
+	max-width: none;
 	min-width: 0;
+	margin: 0;
 	color: inherit;
 	text-decoration: none;
+	scroll-snap-align: start;
+	scroll-snap-stop: normal;
 }
 
 .ko_divi_insta_graph__media {
@@ -57,9 +99,12 @@
 }
 
 .ko_divi_insta_graph__card:focus-visible {
+	outline: none;
+}
+
+.ko_divi_insta_graph__card:focus-visible .ko_divi_insta_graph__media {
 	outline: 3px solid currentColor;
-	outline-offset: 5px;
-	border-radius: var(--ko-divi-insta-graph-card-radius);
+	outline-offset: -3px;
 }
 
 .ko_divi_insta_graph__caption {
@@ -67,6 +112,77 @@
 	margin-top: 12px;
 	font-size: 0.95rem;
 	line-height: 1.5;
+}
+
+.ko_divi_insta_graph__controls {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	width: var(--ko-divi-insta-graph-feed-width);
+	max-width: 100%;
+	min-height: 52px;
+	margin-top: var(--ko-divi-insta-graph-vertical-gap);
+}
+
+.ko_divi_insta_graph__controls[hidden] {
+	display: none;
+}
+
+.ko_divi_insta_graph__arrow {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 52px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	line-height: 1;
+	cursor: pointer;
+	appearance: none;
+	-webkit-appearance: none;
+}
+
+.ko_divi_insta_graph__arrow .et-pb-icon {
+	display: inline-block;
+	color: currentColor;
+	font-family: ETmodules, sans-serif !important;
+	font-size: 48px;
+	font-style: normal;
+	font-weight: 400;
+	line-height: 48px;
+}
+
+.ko_divi_insta_graph__arrow:hover,
+.ko_divi_insta_graph__arrow:focus-visible {
+	opacity: 0.72;
+}
+
+.ko_divi_insta_graph__arrow:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 2px;
+}
+
+.ko_divi_insta_graph__arrow:disabled {
+	cursor: default;
+	opacity: 0.35;
+}
+
+.ko_divi_insta_graph__status {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	clip: rect(0 0 0 0) !important;
+	clip-path: inset(50%) !important;
+	border: 0 !important;
+	white-space: nowrap !important;
 }
 
 .ko_divi_insta_graph__state {
@@ -82,23 +198,53 @@
 	text-align: center;
 }
 
+@media (max-width: 1384px) {
+	.ko_divi_insta_graph {
+		--ko-divi-insta-graph-full-cards: 2;
+		--ko-divi-insta-graph-card-width: calc(43.859649% - 21.052632px);
+	}
+
+	.ko_divi_insta_graph__carousel {
+		--ko-divi-insta-graph-feed-width: 77.5%;
+	}
+}
+
 @media (max-width: 980px) {
 	.ko_divi_insta_graph {
-		--ko-divi-insta-graph-columns: 3;
 		--ko-divi-insta-graph-horizontal-gap: 16px;
 		--ko-divi-insta-graph-vertical-gap: 16px;
+		--ko-divi-insta-graph-card-width: calc(43.859649% - 14.035088px);
 	}
+
 }
 
 @media (max-width: 767px) {
 	.ko_divi_insta_graph {
-		--ko-divi-insta-graph-columns: 1;
+		--ko-divi-insta-graph-full-cards: 1;
 		--ko-divi-insta-graph-horizontal-gap: 16px;
 		--ko-divi-insta-graph-vertical-gap: 16px;
+		--ko-divi-insta-graph-card-width: calc(78.125% - 12.5px);
+	}
+
+	.ko_divi_insta_graph__carousel {
+		--ko-divi-insta-graph-feed-width: calc(100% - 16px);
+	}
+
+	.ko_divi_insta_graph__feed,
+	.ko_divi_insta_graph__controls {
+		max-width: 300px;
+	}
+
+	.ko_divi_insta_graph__controls {
+		margin-top: 8px;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.ko_divi_insta_graph__feed {
+		scroll-behavior: auto;
+	}
+
 	.ko_divi_insta_graph__media img {
 		transition: none;
 	}

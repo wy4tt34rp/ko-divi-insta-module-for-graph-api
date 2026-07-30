@@ -228,9 +228,11 @@ class Instagram_Feed_Module implements DependencyInterface {
 	 * @param array $item          Normalized Instagram item.
 	 * @param bool  $show_captions Whether captions are visible.
 	 * @param bool  $new_tab       Whether links open a new tab.
+	 * @param int   $position      One-based position in the feed.
+	 * @param int   $total         Total number of rendered posts.
 	 * @return string
 	 */
-	private static function render_card( $item, $show_captions, $new_tab ) {
+	private static function render_card( $item, $show_captions, $new_tab, $position, $total ) {
 		$image_url = isset( $item['image_url'] ) ? esc_url( $item['image_url'] ) : '';
 		$permalink = isset( $item['permalink'] ) ? esc_url( $item['permalink'] ) : '';
 		$caption   = isset( $item['caption'] ) ? (string) $item['caption'] : '';
@@ -255,7 +257,9 @@ class Instagram_Feed_Module implements DependencyInterface {
 		}
 
 		return sprintf(
-			'<a class="ko_divi_insta_graph__card" role="listitem" href="%1$s"%2$s aria-label="%3$s">%4$s%5$s</a>',
+			'<a class="ko_divi_insta_graph__card" role="listitem" aria-posinset="%1$d" aria-setsize="%2$d" href="%3$s"%4$s aria-label="%5$s">%6$s%7$s</a>',
+			absint( $position ),
+			absint( $total ),
 			$permalink,
 			$target,
 			esc_attr( $label ),
@@ -275,7 +279,7 @@ class Instagram_Feed_Module implements DependencyInterface {
 			self::desktop_value(
 				$attrs,
 				array( 'feedOptions', 'advanced', 'postCount' ),
-				'3'
+				'6'
 			)
 		);
 		$post_count = max( 1, min( 12, $post_count ) );
@@ -307,6 +311,16 @@ class Instagram_Feed_Module implements DependencyInterface {
 		$items  = ! is_wp_error( $result ) && isset( $result['items'] ) && is_array( $result['items'] )
 			? array_slice( $result['items'], 0, $post_count )
 			: array();
+		$items  = array_values(
+			array_filter(
+				$items,
+				static function( $item ) {
+					return is_array( $item )
+						&& ! empty( $item['image_url'] )
+						&& ! empty( $item['permalink'] );
+				}
+			)
+		);
 
 		if ( empty( $items ) ) {
 			$message = current_user_can( 'manage_options' )
@@ -319,19 +333,37 @@ class Instagram_Feed_Module implements DependencyInterface {
 			);
 		}
 
-		$cards = array_map(
-			static function( $item ) use ( $show_captions, $new_tab ) {
-				return self::render_card( $item, $show_captions, $new_tab );
-			},
-			$items
+		$cards = array();
+		$total = count( $items );
+		foreach ( $items as $index => $item ) {
+			$card = self::render_card(
+				$item,
+				$show_captions,
+				$new_tab,
+				$index + 1,
+				$total
+			);
+
+			if ( '' !== $card ) {
+				$cards[] = $card;
+			}
+		}
+		$cards   = implode( '', $cards );
+		$feed_id = wp_unique_id( 'ko-divi-insta-graph-feed-' );
+		$controls = sprintf(
+			'<div class="ko_divi_insta_graph__controls" hidden><button type="button" class="ko_divi_insta_graph__arrow ko_divi_insta_graph__arrow--prev" aria-label="%1$s" aria-controls="%3$s"><span class="et-pb-icon" aria-hidden="true">4</span></button><button type="button" class="ko_divi_insta_graph__arrow ko_divi_insta_graph__arrow--next" aria-label="%2$s" aria-controls="%3$s"><span class="et-pb-icon" aria-hidden="true">5</span></button></div>',
+			esc_attr__( 'Previous Instagram post', 'ko-divi-insta-module-for-graph-api' ),
+			esc_attr__( 'Next Instagram post', 'ko-divi-insta-module-for-graph-api' ),
+			esc_attr( $feed_id )
 		);
-		$cards = implode( '', array_filter( $cards ) );
 
 		return sprintf(
-			'<div class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%1$s" role="list" aria-label="%2$s">%3$s</div>',
-			esc_attr( $aspect_ratio ),
+			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%2$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%3$s" role="list" tabindex="0">%4$s</div>%5$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
 			esc_attr( $aria_label ),
-			$cards
+			esc_attr( $feed_id ),
+			esc_attr( $aspect_ratio ),
+			$cards,
+			$controls
 		);
 	}
 

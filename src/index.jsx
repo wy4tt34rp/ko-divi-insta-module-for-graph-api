@@ -64,7 +64,14 @@ const InstagramFeedStyles = ({ attrs, elements, settings, mode, state, noStyleTa
   );
 };
 
-const InstagramCard = ({ item, showCaptions, openNewTab }) => {
+const InstagramCard = ({
+  item,
+  isVisible,
+  showCaptions,
+  openNewTab,
+  position,
+  total,
+}) => {
   const caption = typeof item?.caption === 'string' ? item.caption.trim() : '';
   const timestamp = item?.timestamp ? new Date(item.timestamp) : null;
   const date = timestamp && !Number.isNaN(timestamp.valueOf())
@@ -84,6 +91,10 @@ const InstagramCard = ({ item, showCaptions, openNewTab }) => {
     <a
       className="ko_divi_insta_graph__card"
       role="listitem"
+      aria-posinset={position}
+      aria-setsize={total}
+      aria-hidden={isVisible ? undefined : true}
+      tabIndex={isVisible ? undefined : -1}
       href={item.permalink}
       target={openNewTab ? '_blank' : undefined}
       rel={openNewTab ? 'noopener noreferrer' : undefined}
@@ -100,8 +111,290 @@ const InstagramCard = ({ item, showCaptions, openNewTab }) => {
   );
 };
 
+const InstagramCarousel = ({
+  ariaLabel,
+  aspectRatio,
+  id,
+  items,
+  openNewTab,
+  showCaptions,
+}) => {
+  const feedRef = useRef();
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [fullCards, setFullCards] = useState(3);
+  const [showControls, setShowControls] = useState(false);
+  const [visibleIndexes, setVisibleIndexes] = useState(
+    () => items.map((item, index) => index),
+  );
+  const safeId = String(id || 'preview').replace(/[^A-Za-z0-9_-]/g, '-');
+  const feedId = `ko-divi-insta-graph-feed-${safeId}`;
+
+  const syncLayout = () => {
+    const feed = feedRef.current;
+
+    if (!feed) {
+      return;
+    }
+
+    const styles = window.getComputedStyle(feed);
+    const columns = Number.parseInt(
+      styles.getPropertyValue('--ko-divi-insta-graph-columns'),
+      10,
+    );
+    const configuredColumns = Number.isFinite(columns)
+      ? Math.max(1, Math.min(6, columns))
+      : 3;
+    const isPhone = window.matchMedia('(max-width: 767px)').matches;
+    const isNarrow = window.matchMedia('(max-width: 1384px)').matches;
+    const visibleCards = isPhone ? 1 : (isNarrow ? 2 : configuredColumns);
+    const peek = isNarrow ? 0.28 : 0;
+    const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
+    const carousel = feed.closest('.ko_divi_insta_graph__carousel');
+    const availableWidth = carousel?.clientWidth || feed.clientWidth;
+    let feedWidth = availableWidth;
+
+    if (isPhone) {
+      feedWidth = Math.min(300, Math.max(0, availableWidth - 16));
+    } else if (isNarrow) {
+      const threeCardWidth = Math.max(0, (availableWidth - (2 * gap)) / 3);
+      feedWidth = Math.min(
+        availableWidth,
+        (threeCardWidth * 2.28) + (2 * gap),
+      );
+    }
+
+    const gapSlots = peek > 0 ? visibleCards : Math.max(0, visibleCards - 1);
+    const cardWidth = (
+      feedWidth - (gapSlots * gap)
+    ) / (visibleCards + peek);
+
+    feed.dataset.koColumns = String(configuredColumns);
+    carousel?.style.setProperty(
+      '--ko-divi-insta-graph-feed-width',
+      `${feedWidth}px`,
+    );
+    if (Number.isFinite(cardWidth) && cardWidth > 0) {
+      feed.style.setProperty(
+        '--ko-divi-insta-graph-card-width',
+        `${cardWidth}px`,
+      );
+    }
+    setFullCards(visibleCards);
+    setShowControls(items.length > 1 && feed.scrollWidth > feed.clientWidth + 1);
+  };
+
+  const syncIndex = () => {
+    const feed = feedRef.current;
+
+    if (!feed) {
+      return;
+    }
+
+    const feedLeft = feed.getBoundingClientRect().left;
+    const feedRight = feed.getBoundingClientRect().right;
+    const cards = Array.from(feed.querySelectorAll('.ko_divi_insta_graph__card'));
+    let closestIndex = 0;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    const nextVisibleIndexes = [];
+
+    cards.forEach((card, index) => {
+      const cardRect = card.getBoundingClientRect();
+      const distance = Math.abs(cardRect.left - feedLeft);
+      const ownsFocus = card === document.activeElement
+        || card.contains(document.activeElement);
+
+      if (
+        ownsFocus
+        || (cardRect.right > feedLeft + 1 && cardRect.left < feedRight - 1)
+      ) {
+        nextVisibleIndexes.push(index);
+      }
+
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = index;
+      }
+    });
+
+    setCurrentIndex(closestIndex);
+    setVisibleIndexes((previous) => (
+      previous.length === nextVisibleIndexes.length
+      && previous.every((value, index) => value === nextVisibleIndexes[index])
+        ? previous
+        : nextVisibleIndexes
+    ));
+  };
+
+  const maximumStartIndex = () => {
+    const feed = feedRef.current;
+
+    if (!feed) {
+      return 0;
+    }
+
+    const cards = Array.from(feed.querySelectorAll('.ko_divi_insta_graph__card'));
+    const maxScroll = Math.max(0, feed.scrollWidth - feed.clientWidth);
+    let maxIndex = 0;
+    let closestDistance = Number.POSITIVE_INFINITY;
+
+    cards.forEach((candidate, index) => {
+      const distance = Math.abs(candidate.offsetLeft - maxScroll);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        maxIndex = index;
+      }
+    });
+
+    return maxIndex;
+  };
+
+  const scrollToIndex = (requestedIndex) => {
+    const feed = feedRef.current;
+
+    if (!feed || items.length < 2) {
+      return;
+    }
+
+    const cards = Array.from(feed.querySelectorAll('.ko_divi_insta_graph__card'));
+    const maxIndex = maximumStartIndex();
+
+    const index = requestedIndex < 0
+      ? maxIndex
+      : (requestedIndex > maxIndex ? 0 : requestedIndex);
+    const card = cards[index];
+
+    if (!card) {
+      return;
+    }
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    feed.scrollTo({
+      left: card.offsetLeft,
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    });
+    setCurrentIndex(index);
+  };
+
+  useEffect(() => {
+    const feed = feedRef.current;
+
+    if (!feed) {
+      return undefined;
+    }
+
+    let animationFrame = 0;
+    const queueSync = () => {
+      window.cancelAnimationFrame(animationFrame);
+      animationFrame = window.requestAnimationFrame(() => {
+        syncLayout();
+        syncIndex();
+      });
+    };
+    const resizeObserver = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(queueSync)
+      : null;
+
+    feed.scrollLeft = 0;
+    setCurrentIndex(0);
+    setVisibleIndexes(items.map((item, index) => index));
+    queueSync();
+    feed.addEventListener('scroll', queueSync, { passive: true });
+    window.addEventListener('resize', queueSync);
+    resizeObserver?.observe(feed);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      feed.removeEventListener('scroll', queueSync);
+      window.removeEventListener('resize', queueSync);
+      resizeObserver?.disconnect();
+    };
+  }, [items.length]);
+
+  const lastVisible = Math.min(items.length, currentIndex + fullCards);
+  const status = items.length > 0
+    ? `Showing posts ${currentIndex + 1} through ${lastVisible} of ${items.length}`
+    : '';
+
+  return (
+    <div
+      className="ko_divi_insta_graph__carousel"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={ariaLabel}
+    >
+      <div
+        ref={feedRef}
+        id={feedId}
+        className={`ko_divi_insta_graph__feed ko_divi_insta_graph__feed--${aspectRatio}`}
+        role="list"
+        tabIndex="0"
+        onBlur={() => window.requestAnimationFrame(syncIndex)}
+        onFocus={() => window.requestAnimationFrame(syncIndex)}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) {
+            return;
+          }
+
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            scrollToIndex(currentIndex - 1);
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            scrollToIndex(currentIndex + 1);
+          } else if (event.key === 'Home') {
+            event.preventDefault();
+            scrollToIndex(0);
+          } else if (event.key === 'End') {
+            event.preventDefault();
+            scrollToIndex(maximumStartIndex());
+          }
+        }}
+      >
+        {items.map((item, index) => (
+          <InstagramCard
+            key={item.id}
+            item={item}
+            isVisible={visibleIndexes.includes(index)}
+            showCaptions={showCaptions}
+            openNewTab={openNewTab}
+            position={index + 1}
+            total={items.length}
+          />
+        ))}
+      </div>
+      <div className="ko_divi_insta_graph__controls" hidden={!showControls}>
+        <button
+          type="button"
+          className="ko_divi_insta_graph__arrow ko_divi_insta_graph__arrow--prev"
+          aria-label="Previous Instagram post"
+          aria-controls={feedId}
+          onClick={() => scrollToIndex(currentIndex - 1)}
+        >
+          <span className="et-pb-icon" aria-hidden="true">4</span>
+        </button>
+        <button
+          type="button"
+          className="ko_divi_insta_graph__arrow ko_divi_insta_graph__arrow--next"
+          aria-label="Next Instagram post"
+          aria-controls={feedId}
+          onClick={() => scrollToIndex(currentIndex + 1)}
+        >
+          <span className="et-pb-icon" aria-hidden="true">5</span>
+        </button>
+      </div>
+      <p
+        className="ko_divi_insta_graph__status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {status}
+      </p>
+    </div>
+  );
+};
+
 const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
-  const postCount = clampPostCount(settingValue(attrs, 'feedOptions', 'postCount', '3'));
+  const postCount = clampPostCount(settingValue(attrs, 'feedOptions', 'postCount', '6'));
   const showCaptions = settingEnabled(attrs, 'feedOptions', 'showCaptions', false);
   const openNewTab = settingEnabled(attrs, 'feedOptions', 'openNewTab', true);
   const ariaLabel = settingValue(
@@ -164,20 +457,14 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
         <div className="ko_divi_insta_graph__state" role="status">Loading Instagram posts...</div>
       )}
       {!isLoading && items.length > 0 && (
-        <div
-          className={`ko_divi_insta_graph__feed ko_divi_insta_graph__feed--${aspectRatio}`}
-          role="list"
-          aria-label={ariaLabel}
-        >
-          {items.slice(0, postCount).map((item) => (
-            <InstagramCard
-              key={item.id}
-              item={item}
-              showCaptions={showCaptions}
-              openNewTab={openNewTab}
-            />
-          ))}
-        </div>
+        <InstagramCarousel
+          ariaLabel={ariaLabel}
+          aspectRatio={aspectRatio}
+          id={id}
+          items={items.slice(0, postCount)}
+          openNewTab={openNewTab}
+          showCaptions={showCaptions}
+        />
       )}
       {!isLoading && items.length < 1 && (
         <div className="ko_divi_insta_graph__state" role="status">{message}</div>

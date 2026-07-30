@@ -3,6 +3,10 @@
 Native Divi 5 module for displaying recent posts from a connected Instagram
 professional account through the Meta Graph API.
 
+The feed uses an accessible horizontal carousel with previous and next
+controls, touch scrolling, keyboard navigation, and a partial-card preview on
+narrower screens.
+
 ## Security model
 
 - The Meta access token is read only by PHP.
@@ -40,5 +44,5 @@ npm run validate
 ```
 
 The build synchronizes `src/components/instagram-feed/module.json` to
-`modules-json/instagram-feed/module.json` before compiling the Visual Builder
-bundle.
+`modules-json/instagram-feed/module.json` before compiling separate Visual
+Builder and published-page bundles.

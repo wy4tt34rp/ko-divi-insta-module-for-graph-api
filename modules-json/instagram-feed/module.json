@@ -54,7 +54,7 @@
         "advanced": {
           "postCount": {
             "desktop": {
-              "value": "3"
+              "value": "6"
             }
           },
           "showCaptions": {
@@ -82,7 +82,7 @@
               "groupSlug": "contentFeed",
               "attrName": "feedOptions.advanced.postCount",
               "label": "Post Count",
-              "description": "Choose how many recent Instagram posts to display.",
+              "description": "Choose how many recent Instagram posts are available in the carousel.",
               "priority": 10,
               "render": true,
               "features": {
@@ -188,12 +188,6 @@
           "columns": {
             "desktop": {
               "value": "3"
-            },
-            "tablet": {
-              "value": "3"
-            },
-            "phone": {
-              "value": "1"
             }
           },
           "horizontalGap": {
@@ -243,12 +237,12 @@
             "item": {
               "groupSlug": "designLayout",
               "attrName": "layoutOptions.advanced.columns",
-              "label": "Columns",
-              "description": "Set the number of feed columns for each device.",
+              "label": "Wide Desktop Cards",
+              "description": "Set the number of full cards above 1384px. Narrower screens automatically show a partial next card.",
               "priority": 10,
               "render": true,
               "features": {
-                "responsive": true,
+                "responsive": false,
                 "sticky": false,
                 "dynamicContent": false
               },

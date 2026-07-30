@@ -12,12 +12,21 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 const readme = fs.readFileSync(path.join(root, 'readme.txt'), 'utf8');
 const adminPhp = fs.readFileSync(path.join(root, 'includes/class-ko-divi-insta-graph-admin.php'), 'utf8');
 const apiPhp = fs.readFileSync(path.join(root, 'includes/class-ko-divi-insta-graph-api.php'), 'utf8');
+const modulePhp = fs.readFileSync(
+  path.join(root, 'includes/class-ko-divi-insta-graph-module.php'),
+  'utf8',
+);
+const carouselCss = fs.readFileSync(
+  path.join(root, 'assets/css/ko-divi-insta-module-for-graph-api.css'),
+  'utf8',
+);
+const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.0.1')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.0.1'")
-  || packageJson.version !== '1.0.1'
-  || !readme.includes('Stable tag: 1.0.1')) {
-  throw new Error('Release version identifiers are not synchronized at 1.0.1.');
+if (!pluginPhp.includes('Version:           1.1.0')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.1.0'")
+  || packageJson.version !== '1.1.0'
+  || !readme.includes('Stable tag: 1.1.0')) {
+  throw new Error('Release version identifiers are not synchronized at 1.1.0.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -39,8 +48,8 @@ for (const field of ['module', 'feedOptions', 'layoutOptions', 'caption']) {
   }
 }
 
-if (source.attributes.feedOptions.default.advanced.postCount.desktop.value !== '3') {
-  throw new Error('The feed must default to three posts.');
+if (source.attributes.feedOptions.default.advanced.postCount.desktop.value !== '6') {
+  throw new Error('The carousel must default to six posts.');
 }
 
 if (source.attributes.layoutOptions.settings.advanced.horizontalGap.item.label !== 'Horizontal Gap'
@@ -69,6 +78,8 @@ for (const file of [
   'includes/class-ko-divi-insta-graph-module.php',
   'assets/css/ko-divi-insta-module-for-graph-api.css',
   'assets/js/ko-divi-insta-module-for-graph-api-builder.js',
+  'assets/js/ko-divi-insta-module-for-graph-api-frontend.js',
+  'src/frontend.js',
   'uninstall.php',
 ]) {
   if (!fs.existsSync(path.join(root, file))) {
@@ -80,9 +91,17 @@ const builder = fs.readFileSync(
   path.join(root, 'assets/js/ko-divi-insta-module-for-graph-api-builder.js'),
   'utf8',
 );
+const frontend = fs.readFileSync(
+  path.join(root, 'assets/js/ko-divi-insta-module-for-graph-api-frontend.js'),
+  'utf8',
+);
 
-if (/access[_ -]?token/i.test(builder) || /@[a-z0-9._]{3,30}/i.test(builder) || /\b\d{15,20}\b/.test(builder)) {
-  throw new Error('Credentials or account configuration leaked into the builder bundle.');
+if ([builder, frontend].some((bundle) => (
+  /access[_ -]?token/i.test(bundle)
+  || /@[a-z0-9._]{3,30}/i.test(bundle)
+  || /\b\d{15,20}\b/.test(bundle)
+))) {
+  throw new Error('Credentials or account configuration leaked into a browser bundle.');
 }
 
 if (apiPhp.includes('DEFAULT_IG_USER_ID')) {
@@ -105,6 +124,25 @@ if (!adminPhp.includes('render_token_refresh_notice')
   || !apiPhp.includes('get_configuration_fingerprint')
   || !apiPhp.includes("array( 102, 190 )")) {
   throw new Error('The token lifecycle and refresh notice paths are incomplete.');
+}
+
+if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
+  || !pluginPhp.includes("wp_script_add_data(")
+  || !modulePhp.includes('data-ko-divi-insta-carousel')
+  || !modulePhp.includes('aria-roledescription="carousel"')
+  || !modulePhp.includes('Previous Instagram post')
+  || !modulePhp.includes('Next Instagram post')
+  || !frontendSource.includes("var CAROUSEL_SELECTOR = '[data-ko-divi-insta-carousel]'")
+  || !frontendSource.includes("window.matchMedia('(max-width: 1384px)')")
+  || !frontendSource.includes('threeCardWidth')
+  || !frontendSource.includes('maximumStartIndex')
+  || !frontendSource.includes('updateCardVisibility')
+  || !carouselCss.includes('@media (max-width: 1384px)')
+  || !carouselCss.includes('--ko-divi-insta-graph-feed-width')
+  || !carouselCss.includes('.ko_divi_insta_graph__feed:focus-visible')
+  || !carouselCss.includes('font-family: ETmodules')
+  || !carouselCss.includes('scroll-snap-type: x proximity')) {
+  throw new Error('The responsive accessible carousel implementation is incomplete.');
 }
 
 console.log('Generic Divi Instagram module metadata and package checks passed.');
