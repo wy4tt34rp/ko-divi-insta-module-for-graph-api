@@ -1,0 +1,37 @@
+{
+  "feedOptions": {
+    "advanced": {
+      "showArrows": {
+        "desktop": {
+          "value": "on"
+        },
+        "tablet": {
+          "value": "off"
+        },
+        "phone": {
+          "value": "off"
+        }
+      }
+    }
+  },
+  "layoutOptions": {
+    "advanced": {
+      "columns": {
+        "desktop": {
+          "value": "3"
+        }
+      },
+      "horizontalGap": {
+        "desktop": {
+          "value": "24px"
+        },
+        "tablet": {
+          "value": "16px"
+        },
+        "phone": {
+          "value": "16px"
+        }
+      }
+    }
+  }
+}

@@ -1,10 +1,11 @@
 .ko_divi_insta_graph {
-	--ko-divi-insta-graph-columns: 3;
+	--ko-divi-insta-graph-columns: 2;
+	--ko-divi-insta-graph-card-peek: 0.28;
+	--ko-divi-insta-graph-show-arrows: on;
 	--ko-divi-insta-graph-horizontal-gap: 24px;
 	--ko-divi-insta-graph-vertical-gap: 24px;
 	--ko-divi-insta-graph-card-radius: 14px;
-	--ko-divi-insta-graph-full-cards: 3;
-	--ko-divi-insta-graph-card-width: calc(33.333333% - 16px);
+	--ko-divi-insta-graph-card-width: calc(43.859649% - 21.052632px);
 	width: 100%;
 	min-width: 0;
 	color: inherit;
@@ -128,22 +129,8 @@
 	display: none;
 }
 
-@media (min-width: 981px) {
-	.ko_divi_insta_graph__carousel[data-ko-arrows-desktop="off"] .ko_divi_insta_graph__controls {
-		display: none;
-	}
-}
-
-@media (min-width: 768px) and (max-width: 980px) {
-	.ko_divi_insta_graph__carousel[data-ko-arrows-tablet="off"] .ko_divi_insta_graph__controls {
-		display: none;
-	}
-}
-
-@media (max-width: 767px) {
-	.ko_divi_insta_graph__carousel[data-ko-arrows-phone="off"] .ko_divi_insta_graph__controls {
-		display: none;
-	}
+.ko_divi_insta_graph__feed[data-ko-columns="1"] + .ko_divi_insta_graph__controls {
+	margin-top: 8px;
 }
 
 .ko_divi_insta_graph__arrow {
@@ -214,48 +201,6 @@
 	background: #f4f6f8;
 	color: #1d2327;
 	text-align: center;
-}
-
-@media (max-width: 1384px) {
-	.ko_divi_insta_graph {
-		--ko-divi-insta-graph-full-cards: 2;
-		--ko-divi-insta-graph-card-width: calc(43.859649% - 21.052632px);
-	}
-
-	.ko_divi_insta_graph__carousel {
-		--ko-divi-insta-graph-feed-width: 77.5%;
-	}
-}
-
-@media (max-width: 980px) {
-	.ko_divi_insta_graph {
-		--ko-divi-insta-graph-horizontal-gap: 16px;
-		--ko-divi-insta-graph-vertical-gap: 16px;
-		--ko-divi-insta-graph-card-width: calc(43.859649% - 14.035088px);
-	}
-
-}
-
-@media (max-width: 767px) {
-	.ko_divi_insta_graph {
-		--ko-divi-insta-graph-full-cards: 1;
-		--ko-divi-insta-graph-horizontal-gap: 16px;
-		--ko-divi-insta-graph-vertical-gap: 16px;
-		--ko-divi-insta-graph-card-width: calc(78.125% - 12.5px);
-	}
-
-	.ko_divi_insta_graph__carousel {
-		--ko-divi-insta-graph-feed-width: calc(100% - 16px);
-	}
-
-	.ko_divi_insta_graph__feed,
-	.ko_divi_insta_graph__controls {
-		max-width: 300px;
-	}
-
-	.ko_divi_insta_graph__controls {
-		margin-top: 8px;
-	}
 }
 
 @media (prefers-reduced-motion: reduce) {

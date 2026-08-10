@@ -24,6 +24,40 @@ use ET\Builder\Packages\ModuleLibrary\ModuleRegistration;
  */
 class Instagram_Feed_Module implements DependencyInterface {
 	/**
+	 * Native responsive defaults used when upgrading a module saved before
+	 * breakpoint-aware card controls were introduced.
+	 */
+	private const DEFAULT_FULL_CARDS = array(
+		'desktop'    => array( 'value' => '2' ),
+		'widescreen' => array( 'value' => '3' ),
+		'ultraWide'  => array( 'value' => '3' ),
+		'tabletWide' => array( 'value' => '2' ),
+		'tablet'     => array( 'value' => '2' ),
+		'phoneWide'  => array( 'value' => '1' ),
+		'phone'      => array( 'value' => '1' ),
+	);
+
+	/**
+	 * Responsive next-card-preview defaults for upgraded modules.
+	 */
+	private const DEFAULT_CARD_PEEK = array(
+		'desktop'    => array( 'value' => '0.28' ),
+		'widescreen' => array( 'value' => '0' ),
+		'ultraWide'  => array( 'value' => '0' ),
+		'tabletWide' => array( 'value' => '0.28' ),
+		'tablet'     => array( 'value' => '0.28' ),
+		'phoneWide'  => array( 'value' => '0.28' ),
+		'phone'      => array( 'value' => '0.28' ),
+	);
+
+	/**
+	 * Arrow visibility inherits from one enabled desktop default.
+	 */
+	private const DEFAULT_SHOW_ARROWS = array(
+		'desktop' => array( 'value' => 'on' ),
+	);
+
+	/**
 	 * Load the module after WordPress initializes.
 	 *
 	 * @return void
@@ -87,7 +121,16 @@ class Instagram_Feed_Module implements DependencyInterface {
 		$elements = $args['elements'];
 
 		$custom_properties = array(
-			array( 'attr' => 'columns', 'property' => '--ko-divi-insta-graph-columns' ),
+			array(
+				'attr'     => 'fullCards',
+				'property' => '--ko-divi-insta-graph-columns',
+				'fallback' => self::DEFAULT_FULL_CARDS,
+			),
+			array(
+				'attr'     => 'cardPeek',
+				'property' => '--ko-divi-insta-graph-card-peek',
+				'fallback' => self::DEFAULT_CARD_PEEK,
+			),
 			array( 'attr' => 'horizontalGap', 'property' => '--ko-divi-insta-graph-horizontal-gap' ),
 			array( 'attr' => 'verticalGap', 'property' => '--ko-divi-insta-graph-vertical-gap' ),
 			array( 'attr' => 'cardRadius', 'property' => '--ko-divi-insta-graph-card-radius' ),
@@ -98,12 +141,23 @@ class Instagram_Feed_Module implements DependencyInterface {
 				return array(
 					'componentName' => 'divi/common',
 					'props'         => array(
-						'attr'     => $attrs['layoutOptions']['advanced'][ $definition['attr'] ] ?? array(),
+						'attr'     => $attrs['layoutOptions']['advanced'][ $definition['attr'] ]
+							?? ( $definition['fallback'] ?? array() ),
 						'property' => $definition['property'],
 					),
 				);
 			},
 			$custom_properties
+		);
+		$feed_advanced_styles = array(
+			array(
+				'componentName' => 'divi/common',
+				'props'         => array(
+					'attr'     => $attrs['feedOptions']['advanced']['showArrows']
+						?? self::DEFAULT_SHOW_ARROWS,
+					'property' => '--ko-divi-insta-graph-show-arrows',
+				),
+			),
 		);
 
 		Style::add(
@@ -128,6 +182,14 @@ class Instagram_Feed_Module implements DependencyInterface {
 							'attrName'   => 'layoutOptions',
 							'styleProps' => array(
 								'advancedStyles' => $advanced_styles,
+							),
+						)
+					),
+					$elements->style(
+						array(
+							'attrName'   => 'feedOptions',
+							'styleProps' => array(
+								'advancedStyles' => $feed_advanced_styles,
 							),
 						)
 					),
@@ -173,51 +235,6 @@ class Instagram_Feed_Module implements DependencyInterface {
 	private static function toggle_value( $attrs, $path, $default = false ) {
 		$value = self::desktop_value( $attrs, $path, $default ? 'on' : 'off' );
 		return 'on' === $value;
-	}
-
-	/**
-	 * Read a responsive on/off setting with device inheritance.
-	 *
-	 * @param array $attrs   Module attributes.
-	 * @param array $path    Attribute path.
-	 * @param bool  $default Default value.
-	 * @return array
-	 */
-	private static function responsive_toggle_values( $attrs, $path, $default = false ) {
-		$value = $attrs;
-
-		foreach ( $path as $key ) {
-			if ( ! is_array( $value ) || ! array_key_exists( $key, $value ) ) {
-				$value = array();
-				break;
-			}
-			$value = $value[ $key ];
-		}
-
-		$fallback = $default ? 'on' : 'off';
-		if ( is_scalar( $value ) ) {
-			$normalized = in_array( (string) $value, array( 'on', 'off' ), true )
-				? (string) $value
-				: $fallback;
-
-			return array(
-				'desktop' => $normalized,
-				'tablet'  => $normalized,
-				'phone'   => $normalized,
-			);
-		}
-
-		$values    = array();
-		$inherited = $fallback;
-		foreach ( array( 'desktop', 'tablet', 'phone' ) as $device ) {
-			$device_value = $value[ $device ]['value'] ?? '';
-			if ( in_array( $device_value, array( 'on', 'off' ), true ) ) {
-				$inherited = $device_value;
-			}
-			$values[ $device ] = $inherited;
-		}
-
-		return $values;
 	}
 
 	/**
@@ -339,11 +356,6 @@ class Instagram_Feed_Module implements DependencyInterface {
 			array( 'feedOptions', 'advanced', 'openNewTab' ),
 			true
 		);
-		$arrow_visibility = self::responsive_toggle_values(
-			$attrs,
-			array( 'feedOptions', 'advanced', 'showArrows' ),
-			true
-		);
 		$aria_label    = self::desktop_value(
 			$attrs,
 			array( 'feedOptions', 'advanced', 'ariaLabel' ),
@@ -408,11 +420,8 @@ class Instagram_Feed_Module implements DependencyInterface {
 		);
 
 		return sprintf(
-			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel data-ko-arrows-desktop="%2$s" data-ko-arrows-tablet="%3$s" data-ko-arrows-phone="%4$s" role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%5$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%6$s" role="list" tabindex="0">%7$s</div>%8$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
+			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%2$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%3$s" role="list" tabindex="0">%4$s</div>%5$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
 			esc_attr( $aria_label ),
-			esc_attr( $arrow_visibility['desktop'] ),
-			esc_attr( $arrow_visibility['tablet'] ),
-			esc_attr( $arrow_visibility['phone'] ),
 			esc_attr( $feed_id ),
 			esc_attr( $aspect_ratio ),
 			$cards,

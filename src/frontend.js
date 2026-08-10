@@ -5,10 +5,36 @@
   var CARD_SELECTOR = '.ko_divi_insta_graph__card';
   var states = new WeakMap();
   var mutationTimer = 0;
+  var MINIMUM_CARD_WIDTH = 24;
 
   function clampColumns(value) {
     var parsed = parseInt(value, 10);
-    return Number.isFinite(parsed) ? Math.max(1, Math.min(6, parsed)) : 3;
+    return Number.isFinite(parsed) ? Math.max(1, Math.min(6, parsed)) : 2;
+  }
+
+  function clampPeek(value) {
+    var parsed = parseFloat(value);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(0.5, parsed)) : 0.28;
+  }
+
+  function clampHorizontalGap(value, availableWidth, feedWidth, fullCards, peek) {
+    var parsed = parseFloat(value);
+    var requestedGap = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+    var gapSlots = peek > 0 ? fullCards : Math.max(0, fullCards - 1);
+
+    if (gapSlots < 1) {
+      return 0;
+    }
+
+    var previewUsesFullGrid = peek > 0 && fullCards > 1;
+    var widthBasis = previewUsesFullGrid ? availableWidth : feedWidth;
+    var cardSlots = previewUsesFullGrid ? fullCards + 1 : fullCards + peek;
+    var maximumGap = Math.max(
+      0,
+      (Math.max(0, widthBasis) - (cardSlots * MINIMUM_CARD_WIDTH)) / gapSlots
+    );
+
+    return Math.min(requestedGap, maximumGap);
   }
 
   function closestCardIndex(state) {
@@ -42,8 +68,8 @@
 
     state.cards.forEach(function (card) {
       var cardRect = card.getBoundingClientRect();
-      var isVisible = cardRect.right > feedRect.left + 1
-        && cardRect.left < feedRect.right - 1;
+      var isVisible = cardRect.left >= feedRect.left - 1
+        && cardRect.right <= feedRect.right + 1;
       var ownsFocus = card === activeElement || card.contains(activeElement);
 
       if (isVisible || ownsFocus) {
@@ -73,50 +99,73 @@
   }
 
   function refresh(state) {
+    state.feed.style.removeProperty('column-gap');
     var styles = window.getComputedStyle(state.feed);
     var columns = clampColumns(
       styles.getPropertyValue('--ko-divi-insta-graph-columns')
     );
-    var isPhone = window.matchMedia('(max-width: 767px)').matches;
-    var isNarrow = window.matchMedia('(max-width: 1384px)').matches;
-    var fullCards = isPhone ? 1 : (isNarrow ? 2 : columns);
-    var peek = isNarrow ? 0.28 : 0;
-    var gap = parseFloat(styles.columnGap || styles.gap) || 0;
-    var availableWidth = state.root.clientWidth || state.feed.clientWidth;
+    var peek = clampPeek(
+      styles.getPropertyValue('--ko-divi-insta-graph-card-peek')
+    );
+    var showArrows = (
+      styles.getPropertyValue('--ko-divi-insta-graph-show-arrows')
+        .trim()
+        .toLowerCase()
+    ) !== 'off';
+    var fullCards = columns;
+    var requestedGap = parseFloat(styles.columnGap || styles.gap) || 0;
+    var availableWidth = Math.max(
+      0,
+      state.root.clientWidth || state.feed.clientWidth
+    );
     var feedWidth = availableWidth;
 
-    if (isPhone) {
+    if (fullCards === 1 && peek > 0) {
       feedWidth = Math.min(300, Math.max(0, availableWidth - 16));
-    } else if (isNarrow) {
-      var threeCardWidth = Math.max(0, (availableWidth - (2 * gap)) / 3);
+    }
+
+    var gap = clampHorizontalGap(
+      requestedGap,
+      availableWidth,
+      feedWidth,
+      fullCards,
+      peek
+    );
+
+    if (fullCards > 1 && peek > 0) {
+      var baseColumns = fullCards + 1;
+      var baseCardWidth = Math.max(
+        0,
+        (availableWidth - ((baseColumns - 1) * gap)) / baseColumns
+      );
       feedWidth = Math.min(
         availableWidth,
-        (threeCardWidth * 2.28) + (2 * gap)
+        (baseCardWidth * (fullCards + peek)) + (fullCards * gap)
       );
     }
 
     var gapSlots = peek > 0 ? fullCards : Math.max(0, fullCards - 1);
-    var cardWidth = (
+    feedWidth = Math.max(1, feedWidth);
+    var cardWidth = Math.max(1, (
       feedWidth - (gapSlots * gap)
-    ) / (fullCards + peek);
+    ) / (fullCards + peek));
     state.feed.dataset.koColumns = String(columns);
     state.fullCards = fullCards;
+    state.feed.style.setProperty('column-gap', gap + 'px');
     state.root.style.setProperty(
       '--ko-divi-insta-graph-feed-width',
       feedWidth + 'px'
     );
-    if (Number.isFinite(cardWidth) && cardWidth > 0) {
-      state.feed.style.setProperty(
-        '--ko-divi-insta-graph-card-width',
-        cardWidth + 'px'
-      );
-    }
+    state.feed.style.setProperty(
+      '--ko-divi-insta-graph-card-width',
+      cardWidth + 'px'
+    );
     var hasOverflow = state.cards.length > 1
       && state.feed.scrollWidth > state.feed.clientWidth + 1;
 
-    state.controls.hidden = !hasOverflow;
-    state.previous.disabled = !hasOverflow;
-    state.next.disabled = !hasOverflow;
+    state.controls.hidden = !hasOverflow || !showArrows;
+    state.previous.disabled = !hasOverflow || !showArrows;
+    state.next.disabled = !hasOverflow || !showArrows;
     state.root.classList.toggle('ko_divi_insta_graph__carousel--ready', hasOverflow);
     state.current = closestCardIndex(state);
     updateCardVisibility(state);

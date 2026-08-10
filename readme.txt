@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -53,6 +53,12 @@ in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.5.0 =
+* Replaced fixed carousel width thresholds with native responsive Divi card-count and next-card-preview settings.
+* Applied card layout and arrow visibility through every enabled or customized Divi breakpoint.
+* Added upgrade-safe responsive defaults without reusing the legacy wide-desktop card field.
+* Preserved container resize detection, touch scrolling, keyboard navigation, and accessible carousel status.
 
 = 1.4.1 =
 * Recalculated carousel dimensions when a Divi column or viewport grows between breakpoint previews.

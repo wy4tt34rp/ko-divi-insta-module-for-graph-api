@@ -4,13 +4,18 @@ Native Divi 5 module for displaying recent posts from a connected Instagram
 professional account through the Meta Graph API.
 
 The feed uses an accessible horizontal carousel with previous and next
-controls, touch scrolling, keyboard navigation, and a partial-card preview on
-narrower screens.
+controls, touch scrolling, keyboard navigation, and a configurable
+partial-card preview.
 
-The Show Navigation Arrows module setting is responsive, so the previous and
-next controls can be shown or hidden independently on desktop, tablet, and
-phone. Hiding the arrows does not disable touch scrolling or keyboard
-navigation.
+Full Cards Before Preview, Next Card Preview, and Show Navigation Arrows are
+native responsive Divi settings. They follow every enabled sitewide breakpoint,
+including Phone Wide, Tablet Wide, Widescreen, Ultra Wide, and customized
+breakpoint widths. Hiding the arrows does not disable touch scrolling or
+keyboard navigation.
+
+The defaults show three complete cards at Widescreen and Ultra Wide, two cards
+plus a next-card preview from Tablet through Desktop, and one card plus a
+preview at Phone Wide and Phone.
 
 The carousel watches both its module container and the browser viewport, so it
 recalculates card widths when Divi switches between custom breakpoint previews

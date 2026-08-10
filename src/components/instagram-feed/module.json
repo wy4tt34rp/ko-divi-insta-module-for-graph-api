@@ -70,12 +70,6 @@
           "showArrows": {
             "desktop": {
               "value": "on"
-            },
-            "tablet": {
-              "value": "on"
-            },
-            "phone": {
-              "value": "on"
             }
           },
           "ariaLabel": {
@@ -223,9 +217,50 @@
       "selector": "{{selector}}",
       "default": {
         "advanced": {
-          "columns": {
+          "fullCards": {
             "desktop": {
+              "value": "2"
+            },
+            "widescreen": {
               "value": "3"
+            },
+            "ultraWide": {
+              "value": "3"
+            },
+            "tabletWide": {
+              "value": "2"
+            },
+            "tablet": {
+              "value": "2"
+            },
+            "phoneWide": {
+              "value": "1"
+            },
+            "phone": {
+              "value": "1"
+            }
+          },
+          "cardPeek": {
+            "desktop": {
+              "value": "0.28"
+            },
+            "widescreen": {
+              "value": "0"
+            },
+            "ultraWide": {
+              "value": "0"
+            },
+            "tabletWide": {
+              "value": "0.28"
+            },
+            "tablet": {
+              "value": "0.28"
+            },
+            "phoneWide": {
+              "value": "0.28"
+            },
+            "phone": {
+              "value": "0.28"
             }
           },
           "horizontalGap": {
@@ -270,17 +305,17 @@
       },
       "settings": {
         "advanced": {
-          "columns": {
+          "fullCards": {
             "groupType": "group-item",
             "item": {
               "groupSlug": "designLayout",
-              "attrName": "layoutOptions.advanced.columns",
-              "label": "Wide Desktop Cards",
-              "description": "Set the number of full cards above 1384px. Narrower screens automatically show a partial next card.",
+              "attrName": "layoutOptions.advanced.fullCards",
+              "label": "Full Cards Before Preview",
+              "description": "Set the number of complete cards shown before the next-card preview at each Divi breakpoint.",
               "priority": 10,
               "render": true,
               "features": {
-                "responsive": false,
+                "responsive": true,
                 "sticky": false,
                 "dynamicContent": false
               },
@@ -297,6 +332,33 @@
               }
             }
           },
+          "cardPeek": {
+            "groupType": "group-item",
+            "item": {
+              "groupSlug": "designLayout",
+              "attrName": "layoutOptions.advanced.cardPeek",
+              "label": "Next Card Preview",
+              "description": "Set how much of the next card remains visible. Use 0 for complete cards only.",
+              "priority": 20,
+              "render": true,
+              "features": {
+                "responsive": true,
+                "sticky": false,
+                "dynamicContent": false
+              },
+              "component": {
+                "name": "divi/range",
+                "type": "field",
+                "props": {
+                  "min": 0,
+                  "max": 0.5,
+                  "step": 0.01,
+                  "allowedUnits": [],
+                  "defaultUnit": ""
+                }
+              }
+            }
+          },
           "horizontalGap": {
             "groupType": "group-item",
             "item": {
@@ -304,7 +366,7 @@
               "attrName": "layoutOptions.advanced.horizontalGap",
               "label": "Horizontal Gap",
               "description": "Set the space between cards in the same row.",
-              "priority": 20,
+              "priority": 30,
               "render": true,
               "features": {
                 "responsive": true,
@@ -335,7 +397,7 @@
               "attrName": "layoutOptions.advanced.verticalGap",
               "label": "Vertical Gap",
               "description": "Set the space between rows of cards.",
-              "priority": 30,
+              "priority": 40,
               "render": true,
               "features": {
                 "responsive": true,
@@ -366,7 +428,7 @@
               "attrName": "layoutOptions.advanced.cardRadius",
               "label": "Card Corner Radius",
               "description": "Round the corners of each Instagram image.",
-              "priority": 40,
+              "priority": 50,
               "render": true,
               "features": {
                 "responsive": true,
@@ -397,7 +459,7 @@
               "attrName": "layoutOptions.advanced.aspectRatio",
               "label": "Card Aspect Ratio",
               "description": "Choose the crop used for Instagram images.",
-              "priority": 50,
+              "priority": 60,
               "render": true,
               "features": {
                 "responsive": false,

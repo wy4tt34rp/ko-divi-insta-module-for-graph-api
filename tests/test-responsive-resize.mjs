@@ -11,9 +11,14 @@ const frontendFiles = [
 
 function runResizeScenario(relativePath) {
   const source = fs.readFileSync(path.join(rootDirectory, relativePath), 'utf8');
-  let viewportWidth = 375;
   let rootWidth = 324;
   let feedWidth = 300;
+  let cardWidth = 0;
+  let configuredColumns = '1';
+  let configuredPeek = '0.28';
+  let configuredShowArrows = 'on';
+  let configuredGap = '16px';
+  let appliedGap = 0;
   let nextAnimationFrame = 0;
   const observedTargets = [];
   const resizeCallbacks = [];
@@ -23,12 +28,17 @@ function runResizeScenario(relativePath) {
     addEventListener() {},
   });
 
+  const cardAttributes = Array.from({ length: 6 }, () => ({}));
   const cards = Array.from({ length: 6 }, (unused, index) => ({
     ...eventTarget(),
     contains: () => false,
     offsetLeft: index * 238,
-    removeAttribute() {},
-    setAttribute() {},
+    removeAttribute(name) {
+      delete cardAttributes[index][name];
+    },
+    setAttribute(name, value) {
+      cardAttributes[index][name] = value;
+    },
     getBoundingClientRect() {
       const left = index * 238;
       return {
@@ -44,7 +54,15 @@ function runResizeScenario(relativePath) {
     scrollLeft: 0,
     scrollWidth: 1410,
     style: {
-      setProperty() {},
+      removeProperty() {},
+      setProperty(name, value) {
+        if (name === '--ko-divi-insta-graph-card-width') {
+          cardWidth = Number.parseFloat(value);
+        }
+        if (name === 'column-gap') {
+          appliedGap = Number.parseFloat(value);
+        }
+      },
     },
     get clientWidth() {
       return feedWidth;
@@ -127,17 +145,17 @@ function runResizeScenario(relativePath) {
     cancelAnimationFrame() {},
     clearTimeout() {},
     getComputedStyle: () => ({
-      columnGap: '16px',
-      gap: '16px',
-      getPropertyValue: (name) => (
-        name === '--ko-divi-insta-graph-columns' ? '3' : ''
-      ),
+      columnGap: configuredGap,
+      gap: configuredGap,
+      getPropertyValue(name) {
+        return {
+          '--ko-divi-insta-graph-columns': configuredColumns,
+          '--ko-divi-insta-graph-card-peek': configuredPeek,
+          '--ko-divi-insta-graph-show-arrows': configuredShowArrows,
+        }[name] ?? '';
+      },
     }),
-    matchMedia: (query) => ({
-      matches: query.includes('767px')
-        ? viewportWidth <= 767
-        : (query.includes('1384px') ? viewportWidth <= 1384 : false),
-    }),
+    matchMedia: () => ({ matches: false }),
     requestAnimationFrame(callback) {
       nextAnimationFrame += 1;
       callback();
@@ -174,21 +192,59 @@ function runResizeScenario(relativePath) {
     throw new Error(`${relativePath} initialized the phone feed at an unexpected width: ${feedWidth}.`);
   }
 
-  viewportWidth = 1289;
+  if (cardAttributes[0]['aria-hidden'] || cardAttributes[1]['aria-hidden'] !== 'true') {
+    throw new Error(`${relativePath} exposed a partial preview card to keyboard users.`);
+  }
+
   rootWidth = 727;
-  resizeCallbacks[0]();
+  configuredColumns = '2';
+  configuredPeek = '0.28';
+  observerCallbacks[0]();
 
   const expectedWideWidth = (((rootWidth - 32) / 3) * 2.28) + 32;
   if (feedWidth <= 300 || Math.abs(feedWidth - expectedWideWidth) > 0.5) {
-    throw new Error(`${relativePath} remained stuck at its phone width after growing: ${feedWidth}.`);
+    throw new Error(`${relativePath} ignored Divi's responsive two-card preview: ${feedWidth}.`);
   }
 
-  const previousFeedWidth = feedWidth;
-  rootWidth = 800;
+  configuredShowArrows = 'off';
   observerCallbacks[0]();
 
-  if (feedWidth <= previousFeedWidth) {
-    throw new Error(`${relativePath} did not recalculate after its Divi container grew.`);
+  if (!controls.hidden || !previous.disabled || !next.disabled) {
+    throw new Error(`${relativePath} ignored Divi's responsive arrow setting.`);
+  }
+
+  rootWidth = 800;
+  configuredColumns = '3';
+  configuredPeek = '0';
+  configuredShowArrows = 'on';
+  resizeCallbacks[0]();
+
+  if (Math.abs(feedWidth - 800) > 0.5 || Math.abs(cardWidth - 256) > 0.5) {
+    throw new Error(`${relativePath} ignored Divi's responsive full-card layout.`);
+  }
+
+  if (controls.hidden || previous.disabled || next.disabled) {
+    throw new Error(`${relativePath} did not restore enabled carousel controls.`);
+  }
+
+  rootWidth = 320;
+  configuredColumns = '6';
+  configuredPeek = '0.28';
+  configuredGap = '100px';
+  observerCallbacks[0]();
+
+  if (!Number.isFinite(cardWidth) || cardWidth < 1 || appliedGap >= 100) {
+    throw new Error(`${relativePath} allowed a responsive gap to create invalid card geometry.`);
+  }
+
+  rootWidth = 640;
+  configuredColumns = '1';
+  configuredPeek = '0';
+  configuredGap = '16px';
+  observerCallbacks[0]();
+
+  if (Math.abs(feedWidth - 640) > 0.5 || Math.abs(cardWidth - 640) > 0.5) {
+    throw new Error(`${relativePath} capped a one-card layout without a preview.`);
   }
 }
 

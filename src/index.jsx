@@ -10,6 +10,10 @@ import { registerModule } from '@divi/module-library';
 import { useFetch } from '@divi/rest';
 import metadata from './components/instagram-feed/module.json';
 
+const layoutDefaults = metadata.attributes.layoutOptions.default.advanced;
+const feedDefaults = metadata.attributes.feedOptions.default.advanced;
+const MINIMUM_CARD_WIDTH = 24;
+
 const settingValue = (attrs, group, name, fallback = '') => (
   attrs?.[group]?.advanced?.[name]?.desktop?.value ?? fallback
 );
@@ -18,36 +22,35 @@ const settingEnabled = (attrs, group, name, fallback = false) => (
   settingValue(attrs, group, name, fallback ? 'on' : 'off') === 'on'
 );
 
-const responsiveToggleValues = (attrs, group, name, fallback = false) => {
-  const setting = attrs?.[group]?.advanced?.[name];
-  const fallbackValue = fallback ? 'on' : 'off';
-
-  if (setting === 'on' || setting === 'off') {
-    return {
-      desktop: setting,
-      tablet: setting,
-      phone: setting,
-    };
-  }
-
-  let inherited = fallbackValue;
-  return ['desktop', 'tablet', 'phone'].reduce((values, device) => {
-    const deviceValue = setting?.[device]?.value;
-
-    if (deviceValue === 'on' || deviceValue === 'off') {
-      inherited = deviceValue;
-    }
-
-    return {
-      ...values,
-      [device]: inherited,
-    };
-  }, {});
-};
-
 const clampPostCount = (value) => {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? Math.max(1, Math.min(12, parsed)) : 3;
+};
+
+const clampHorizontalGap = (
+  value,
+  availableWidth,
+  feedWidth,
+  fullCards,
+  peek,
+) => {
+  const parsed = Number.parseFloat(value);
+  const requestedGap = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+  const gapSlots = peek > 0 ? fullCards : Math.max(0, fullCards - 1);
+
+  if (gapSlots < 1) {
+    return 0;
+  }
+
+  const previewUsesFullGrid = peek > 0 && fullCards > 1;
+  const widthBasis = previewUsesFullGrid ? availableWidth : feedWidth;
+  const cardSlots = previewUsesFullGrid ? fullCards + 1 : fullCards + peek;
+  const maximumGap = Math.max(
+    0,
+    (Math.max(0, widthBasis) - (cardSlots * MINIMUM_CARD_WIDTH)) / gapSlots,
+  );
+
+  return Math.min(requestedGap, maximumGap);
 };
 
 const ModuleScriptData = ({ elements }) => elements.scriptData({ attrName: 'module' });
@@ -57,8 +60,9 @@ const moduleClassnames = ({ classnamesInstance, attrs }) => {
 };
 
 const InstagramFeedStyles = ({ attrs, elements, settings, mode, state, noStyleTag }) => {
-  const definitions = [
-    ['columns', '--ko-divi-insta-graph-columns'],
+  const layoutDefinitions = [
+    ['fullCards', '--ko-divi-insta-graph-columns', layoutDefaults.fullCards],
+    ['cardPeek', '--ko-divi-insta-graph-card-peek', layoutDefaults.cardPeek],
     ['horizontalGap', '--ko-divi-insta-graph-horizontal-gap'],
     ['verticalGap', '--ko-divi-insta-graph-vertical-gap'],
     ['cardRadius', '--ko-divi-insta-graph-card-radius'],
@@ -77,13 +81,25 @@ const InstagramFeedStyles = ({ attrs, elements, settings, mode, state, noStyleTa
       {elements.style({
         attrName: 'layoutOptions',
         styleProps: {
-          advancedStyles: definitions.map(([name, property]) => ({
+          advancedStyles: layoutDefinitions.map(([name, property, fallback]) => ({
             componentName: 'divi/common',
             props: {
-              attr: attrs?.layoutOptions?.advanced?.[name] ?? {},
+              attr: attrs?.layoutOptions?.advanced?.[name] ?? fallback ?? {},
               property,
             },
           })),
+        },
+      })}
+      {elements.style({
+        attrName: 'feedOptions',
+        styleProps: {
+          advancedStyles: [{
+            componentName: 'divi/common',
+            props: {
+              attr: attrs?.feedOptions?.advanced?.showArrows ?? feedDefaults.showArrows,
+              property: '--ko-divi-insta-graph-show-arrows',
+            },
+          }],
         },
       })}
       {elements.style({ attrName: 'caption' })}
@@ -140,10 +156,10 @@ const InstagramCard = ({
 
 const InstagramCarousel = ({
   ariaLabel,
-  arrowVisibility,
   aspectRatio,
   id,
   items,
+  layoutKey,
   openNewTab,
   showCaptions,
 }) => {
@@ -164,6 +180,7 @@ const InstagramCarousel = ({
       return;
     }
 
+    feed.style.removeProperty('column-gap');
     const styles = window.getComputedStyle(feed);
     const columns = Number.parseInt(
       styles.getPropertyValue('--ko-divi-insta-graph-columns'),
@@ -171,44 +188,70 @@ const InstagramCarousel = ({
     );
     const configuredColumns = Number.isFinite(columns)
       ? Math.max(1, Math.min(6, columns))
-      : 3;
-    const isPhone = window.matchMedia('(max-width: 767px)').matches;
-    const isNarrow = window.matchMedia('(max-width: 1384px)').matches;
-    const visibleCards = isPhone ? 1 : (isNarrow ? 2 : configuredColumns);
-    const peek = isNarrow ? 0.28 : 0;
-    const gap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
+      : 2;
+    const peekValue = Number.parseFloat(
+      styles.getPropertyValue('--ko-divi-insta-graph-card-peek'),
+    );
+    const peek = Number.isFinite(peekValue)
+      ? Math.max(0, Math.min(0.5, peekValue))
+      : 0.28;
+    const showArrows = (
+      styles.getPropertyValue('--ko-divi-insta-graph-show-arrows')
+        .trim()
+        .toLowerCase()
+    ) !== 'off';
+    const visibleCards = configuredColumns;
+    const requestedGap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
     const carousel = feed.closest('.ko_divi_insta_graph__carousel');
-    const availableWidth = carousel?.clientWidth || feed.clientWidth;
+    const availableWidth = Math.max(0, carousel?.clientWidth || feed.clientWidth);
     let feedWidth = availableWidth;
 
-    if (isPhone) {
+    if (visibleCards === 1 && peek > 0) {
       feedWidth = Math.min(300, Math.max(0, availableWidth - 16));
-    } else if (isNarrow) {
-      const threeCardWidth = Math.max(0, (availableWidth - (2 * gap)) / 3);
+    }
+
+    const gap = clampHorizontalGap(
+      requestedGap,
+      availableWidth,
+      feedWidth,
+      visibleCards,
+      peek,
+    );
+
+    if (visibleCards > 1 && peek > 0) {
+      const baseColumns = visibleCards + 1;
+      const baseCardWidth = Math.max(
+        0,
+        (availableWidth - ((baseColumns - 1) * gap)) / baseColumns,
+      );
       feedWidth = Math.min(
         availableWidth,
-        (threeCardWidth * 2.28) + (2 * gap),
+        (baseCardWidth * (visibleCards + peek)) + (visibleCards * gap),
       );
     }
 
     const gapSlots = peek > 0 ? visibleCards : Math.max(0, visibleCards - 1);
-    const cardWidth = (
+    feedWidth = Math.max(1, feedWidth);
+    const cardWidth = Math.max(1, (
       feedWidth - (gapSlots * gap)
-    ) / (visibleCards + peek);
+    ) / (visibleCards + peek));
 
     feed.dataset.koColumns = String(configuredColumns);
+    feed.style.setProperty('column-gap', `${gap}px`);
     carousel?.style.setProperty(
       '--ko-divi-insta-graph-feed-width',
       `${feedWidth}px`,
     );
-    if (Number.isFinite(cardWidth) && cardWidth > 0) {
-      feed.style.setProperty(
-        '--ko-divi-insta-graph-card-width',
-        `${cardWidth}px`,
-      );
-    }
+    feed.style.setProperty(
+      '--ko-divi-insta-graph-card-width',
+      `${cardWidth}px`,
+    );
     setFullCards(visibleCards);
-    setShowControls(items.length > 1 && feed.scrollWidth > feed.clientWidth + 1);
+    setShowControls(
+      showArrows
+      && items.length > 1
+      && feed.scrollWidth > feed.clientWidth + 1,
+    );
   };
 
   const syncIndex = () => {
@@ -233,7 +276,7 @@ const InstagramCarousel = ({
 
       if (
         ownsFocus
-        || (cardRect.right > feedLeft + 1 && cardRect.left < feedRight - 1)
+        || (cardRect.left >= feedLeft - 1 && cardRect.right <= feedRight + 1)
       ) {
         nextVisibleIndexes.push(index);
       }
@@ -337,7 +380,7 @@ const InstagramCarousel = ({
       window.removeEventListener('resize', queueSync);
       resizeObserver?.disconnect();
     };
-  }, [items.length]);
+  }, [items.length, layoutKey]);
 
   const lastVisible = Math.min(items.length, currentIndex + fullCards);
   const status = items.length > 0
@@ -347,9 +390,6 @@ const InstagramCarousel = ({
   return (
     <div
       className="ko_divi_insta_graph__carousel"
-      data-ko-arrows-desktop={arrowVisibility.desktop}
-      data-ko-arrows-tablet={arrowVisibility.tablet}
-      data-ko-arrows-phone={arrowVisibility.phone}
       role="region"
       aria-roledescription="carousel"
       aria-label={ariaLabel}
@@ -429,12 +469,12 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
   const postCount = clampPostCount(settingValue(attrs, 'feedOptions', 'postCount', '6'));
   const showCaptions = settingEnabled(attrs, 'feedOptions', 'showCaptions', false);
   const openNewTab = settingEnabled(attrs, 'feedOptions', 'openNewTab', true);
-  const arrowVisibility = responsiveToggleValues(
-    attrs,
-    'feedOptions',
-    'showArrows',
-    true,
-  );
+  const layoutKey = JSON.stringify({
+    fullCards: attrs?.layoutOptions?.advanced?.fullCards ?? {},
+    cardPeek: attrs?.layoutOptions?.advanced?.cardPeek ?? {},
+    horizontalGap: attrs?.layoutOptions?.advanced?.horizontalGap ?? {},
+    showArrows: attrs?.feedOptions?.advanced?.showArrows ?? {},
+  });
   const ariaLabel = settingValue(
     attrs,
     'feedOptions',
@@ -497,10 +537,10 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
       {!isLoading && items.length > 0 && (
         <InstagramCarousel
           ariaLabel={ariaLabel}
-          arrowVisibility={arrowVisibility}
           aspectRatio={aspectRatio}
           id={id}
           items={items.slice(0, postCount)}
+          layoutKey={layoutKey}
           openNewTab={openNewTab}
           showCaptions={showCaptions}
         />

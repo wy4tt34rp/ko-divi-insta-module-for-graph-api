@@ -5,105 +5,38 @@
  * Run with: php tests/test-responsive-arrows.php
  */
 
-namespace ET\Builder\Framework\DependencyManagement\Interfaces {
-	interface DependencyInterface {
-	}
-}
-
 namespace {
-	define( 'ABSPATH', dirname( __DIR__ ) . '/' );
-
-	require_once dirname( __DIR__ ) . '/includes/class-ko-divi-insta-graph-module.php';
-
-	$reflection = new \ReflectionClass( \KO\DiviInstaModuleForGraphAPI\Instagram_Feed_Module::class );
-	$method     = $reflection->getMethod( 'responsive_toggle_values' );
-	if ( PHP_VERSION_ID < 80100 ) {
-		$method->setAccessible( true );
-	}
-
-	$cases = array(
-		'missing setting defaults on' => array(
-			'attrs'    => array(),
-			'expected' => array(
-				'desktop' => 'on',
-				'tablet'  => 'on',
-				'phone'   => 'on',
-			),
-		),
-		'desktop value cascades'      => array(
-			'attrs'    => array(
-				'feedOptions' => array(
-					'advanced' => array(
-						'showArrows' => array(
-							'desktop' => array( 'value' => 'off' ),
-						),
-					),
-				),
-			),
-			'expected' => array(
-				'desktop' => 'off',
-				'tablet'  => 'off',
-				'phone'   => 'off',
-			),
-		),
-		'phone inherits tablet'       => array(
-			'attrs'    => array(
-				'feedOptions' => array(
-					'advanced' => array(
-						'showArrows' => array(
-							'desktop' => array( 'value' => 'on' ),
-							'tablet'  => array( 'value' => 'off' ),
-						),
-					),
-				),
-			),
-			'expected' => array(
-				'desktop' => 'on',
-				'tablet'  => 'off',
-				'phone'   => 'off',
-			),
-		),
-		'explicit device values remain' => array(
-			'attrs'    => array(
-				'feedOptions' => array(
-					'advanced' => array(
-						'showArrows' => array(
-							'desktop' => array( 'value' => 'on' ),
-							'tablet'  => array( 'value' => 'off' ),
-							'phone'   => array( 'value' => 'on' ),
-						),
-					),
-				),
-			),
-			'expected' => array(
-				'desktop' => 'on',
-				'tablet'  => 'off',
-				'phone'   => 'on',
-			),
-		),
+	$root       = dirname( __DIR__ );
+	$metadata   = json_decode(
+		file_get_contents( $root . '/src/components/instagram-feed/module.json' ),
+		true
 	);
+	$module_php = file_get_contents( $root . '/includes/class-ko-divi-insta-graph-module.php' );
+	$builder    = file_get_contents( $root . '/src/index.jsx' );
+	$frontend   = file_get_contents( $root . '/src/frontend.js' );
+	$css        = file_get_contents( $root . '/assets/css/ko-divi-insta-module-for-graph-api.css' );
+	$defaults   = $metadata['attributes']['feedOptions']['default']['advanced']['showArrows'] ?? array();
+	$setting    = $metadata['attributes']['feedOptions']['settings']['advanced']['showArrows']['item'] ?? array();
 
-	foreach ( $cases as $label => $case ) {
-		$actual = $method->invoke(
-			null,
-			$case['attrs'],
-			array( 'feedOptions', 'advanced', 'showArrows' ),
-			true
-		);
-
-		if ( $actual !== $case['expected'] ) {
-			fwrite(
-				STDERR,
-				sprintf(
-					"%s failed.\nExpected: %s\nActual: %s\n",
-					$label,
-					var_export( $case['expected'], true ),
-					var_export( $actual, true )
-				)
-			);
-			exit( 1 );
-		}
+	if ( array( 'desktop' ) !== array_keys( $defaults )
+		|| 'on' !== ( $defaults['desktop']['value'] ?? '' )
+	) {
+		fwrite( STDERR, "Arrow defaults must inherit from one enabled desktop value.\n" );
+		exit( 1 );
 	}
 
-	echo "Responsive navigation-arrow setting regression test passed.\n";
+	if ( true !== ( $setting['features']['responsive'] ?? false )
+		|| false === strpos( $module_php, '--ko-divi-insta-graph-show-arrows' )
+		|| false === strpos( $builder, '--ko-divi-insta-graph-show-arrows' )
+		|| false === strpos( $frontend, '--ko-divi-insta-graph-show-arrows' )
+		|| false === strpos( $css, '--ko-divi-insta-graph-show-arrows: on' )
+		|| false !== strpos( $module_php, 'data-ko-arrows-desktop' )
+		|| false !== strpos( $builder, 'data-ko-arrows-desktop' )
+		|| false !== strpos( $css, '[data-ko-arrows-desktop="off"]' )
+	) {
+		fwrite( STDERR, "Divi-native responsive arrow handling is incomplete.\n" );
+		exit( 1 );
+	}
+
+	echo "Divi-native responsive navigation-arrow regression test passed.\n";
 }
