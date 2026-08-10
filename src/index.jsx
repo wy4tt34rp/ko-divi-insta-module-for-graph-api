@@ -321,6 +321,7 @@ const InstagramCarousel = ({
     const resizeObserver = typeof ResizeObserver === 'function'
       ? new ResizeObserver(queueSync)
       : null;
+    const carousel = feed.closest('.ko_divi_insta_graph__carousel');
 
     feed.scrollLeft = 0;
     setCurrentIndex(0);
@@ -328,7 +329,7 @@ const InstagramCarousel = ({
     queueSync();
     feed.addEventListener('scroll', queueSync, { passive: true });
     window.addEventListener('resize', queueSync);
-    resizeObserver?.observe(feed);
+    resizeObserver?.observe(carousel || feed);
 
     return () => {
       window.cancelAnimationFrame(animationFrame);

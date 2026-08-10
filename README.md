@@ -12,6 +12,10 @@ next controls can be shown or hidden independently on desktop, tablet, and
 phone. Hiding the arrows does not disable touch scrolling or keyboard
 navigation.
 
+The carousel watches both its module container and the browser viewport, so it
+recalculates card widths when Divi switches between custom breakpoint previews
+or when a responsive column grows without reloading the page.
+
 ## Token lifecycle
 
 Meta controls token lifetimes. The Settings screen includes a guided workflow

@@ -27,11 +27,11 @@ const adminCss = fs.readFileSync(
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 const builderSource = fs.readFileSync(path.join(root, 'src/index.jsx'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.4.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.4.0'")
-  || packageJson.version !== '1.4.0'
-  || !readme.includes('Stable tag: 1.4.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.4.0.');
+if (!pluginPhp.includes('Version:           1.4.1')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.4.1'")
+  || packageJson.version !== '1.4.1'
+  || !readme.includes('Stable tag: 1.4.1')) {
+  throw new Error('Release version identifiers are not synchronized at 1.4.1.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -103,6 +103,7 @@ for (const file of [
   'tests/test-admin-token-guide.php',
   'tests/test-assisted-token-exchange.php',
   'tests/test-responsive-arrows.php',
+  'tests/test-responsive-resize.mjs',
   'tests/test-token-expiration.php',
   'uninstall.php',
 ]) {
@@ -236,6 +237,11 @@ if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || !builder.includes('data-ko-arrows-phone')
   || !frontendSource.includes("var CAROUSEL_SELECTOR = '[data-ko-divi-insta-carousel]'")
   || !frontendSource.includes("window.matchMedia('(max-width: 1384px)')")
+  || !frontendSource.includes('state.resizeObserver.observe(root)')
+  || frontendSource.includes('state.resizeObserver.observe(feed)')
+  || !frontendSource.includes("window.addEventListener('resize'")
+  || !builderSource.includes("feed.closest('.ko_divi_insta_graph__carousel')")
+  || !builderSource.includes('resizeObserver?.observe(carousel || feed)')
   || !frontendSource.includes('threeCardWidth')
   || !frontendSource.includes('maximumStartIndex')
   || !frontendSource.includes('updateCardVisibility')

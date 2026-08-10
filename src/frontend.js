@@ -222,12 +222,12 @@
       state.resizeObserver = new window.ResizeObserver(function () {
         queueRefresh(state);
       });
-      state.resizeObserver.observe(feed);
-    } else {
-      window.addEventListener('resize', function () {
-        queueRefresh(state);
-      });
+      state.resizeObserver.observe(root);
     }
+
+    window.addEventListener('resize', function () {
+      queueRefresh(state);
+    });
 
     queueRefresh(state);
   }
