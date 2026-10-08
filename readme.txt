@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -53,6 +53,11 @@ in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.6.0 =
+* Added a Natural / Fit Width image mode that preserves each image's original proportions without cropping.
+* Preserved all existing fixed-ratio crop modes and their upgrade-safe Portrait 3:4 default.
+* Kept responsive card widths, counts, previews, gaps, navigation, captions, links, and accessibility behavior unchanged.
 
 = 1.5.0 =
 * Replaced fixed carousel width thresholds with native responsive Divi card-count and next-card-preview settings.

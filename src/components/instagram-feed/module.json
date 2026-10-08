@@ -458,7 +458,7 @@
               "groupSlug": "designLayout",
               "attrName": "layoutOptions.advanced.aspectRatio",
               "label": "Card Aspect Ratio",
-              "description": "Choose the crop used for Instagram images.",
+              "description": "Show images at their natural proportions or choose a consistent crop.",
               "priority": 60,
               "render": true,
               "features": {
@@ -482,6 +482,9 @@
                     },
                     "landscape": {
                       "label": "Landscape 4:3"
+                    },
+                    "natural": {
+                      "label": "Natural / Fit Width"
                     }
                   },
                   "defaultValue": "portrait"

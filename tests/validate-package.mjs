@@ -31,11 +31,11 @@ const adminCss = fs.readFileSync(
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 const builderSource = fs.readFileSync(path.join(root, 'src/index.jsx'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.5.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.5.0'")
-  || packageJson.version !== '1.5.0'
-  || !readme.includes('Stable tag: 1.5.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.5.0.');
+if (!pluginPhp.includes('Version:           1.6.0')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.6.0'")
+  || packageJson.version !== '1.6.0'
+  || !readme.includes('Stable tag: 1.6.0')) {
+  throw new Error('Release version identifiers are not synchronized at 1.6.0.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -166,6 +166,7 @@ for (const file of [
   'tests/test-admin-token-guide.php',
   'tests/test-assisted-token-exchange.php',
   'tests/test-responsive-arrows.php',
+  'tests/test-natural-media.php',
   'tests/test-responsive-resize.mjs',
   'tests/test-token-expiration.php',
   'uninstall.php',

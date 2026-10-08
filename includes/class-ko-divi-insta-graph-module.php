@@ -366,7 +366,7 @@ class Instagram_Feed_Module implements DependencyInterface {
 			array( 'layoutOptions', 'advanced', 'aspectRatio' ),
 			'portrait'
 		);
-		$ratios        = array( 'portrait', 'four-five', 'square', 'landscape' );
+		$ratios        = array( 'portrait', 'four-five', 'square', 'landscape', 'natural' );
 		$aspect_ratio  = in_array( $aspect_ratio, $ratios, true ) ? $aspect_ratio : 'portrait';
 
 		$result = Instagram_API::get_feed( $post_count );

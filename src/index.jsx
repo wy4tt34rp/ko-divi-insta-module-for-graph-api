@@ -482,7 +482,7 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
     'Latest Instagram posts',
   );
   const requestedRatio = settingValue(attrs, 'layoutOptions', 'aspectRatio', 'portrait');
-  const validRatios = ['portrait', 'four-five', 'square', 'landscape'];
+  const validRatios = ['portrait', 'four-five', 'square', 'landscape', 'natural'];
   const aspectRatio = validRatios.includes(requestedRatio) ? requestedRatio : 'portrait';
   const { fetch, response, isLoading } = useFetch([]);
   const abortRef = useRef();

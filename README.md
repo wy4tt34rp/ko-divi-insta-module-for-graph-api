@@ -21,6 +21,11 @@ The carousel watches both its module container and the browser viewport, so it
 recalculates card widths when Divi switches between custom breakpoint previews
 or when a responsive column grows without reloading the page.
 
+Under Design > Feed Layout, Card Aspect Ratio includes a Natural / Fit Width
+mode that displays each image at the card width and its original proportional
+height without cropping. The existing fixed-ratio crop modes remain available,
+and Portrait 3:4 remains the upgrade-safe default.
+
 ## Token lifecycle
 
 Meta controls token lifetimes. The Settings screen includes a guided workflow
