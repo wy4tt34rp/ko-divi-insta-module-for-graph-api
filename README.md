@@ -73,6 +73,11 @@ the operational check for revocation and permission failures.
 - A daily server-side health check warns administrators if Meta rejects the
   token or a recorded token or data-access deadline approaches.
 
+Routine deadline reminders remain visible on the plugin Settings page. To
+avoid repeating an early warning throughout WordPress administration, the
+site-wide notice appears only during the final seven days or when the current
+connection has actually been rejected or invalidated.
+
 ## Configuration
 
 Configure the Instagram Business Account ID and access token under

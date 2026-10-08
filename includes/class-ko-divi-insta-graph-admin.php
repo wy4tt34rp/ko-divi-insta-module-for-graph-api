@@ -103,7 +103,7 @@ final class Instagram_Admin {
 
 		$notice = self::get_expiration_notice( $health );
 
-		if ( empty( $health['needs_refresh'] ) && empty( $notice ) ) {
+		if ( ! self::should_render_global_notice( $health, $notice, self::is_settings_page() ) ) {
 			return;
 		}
 
@@ -129,6 +129,36 @@ final class Instagram_Admin {
 			esc_url( $url ),
 			esc_html__( 'Review the connection', 'ko-divi-insta-module-for-graph-api' )
 		);
+	}
+
+	/**
+	 * Determine whether this request is for the plugin's own Settings page.
+	 */
+	private static function is_settings_page(): bool {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		return is_object( $screen )
+			&& isset( $screen->id )
+			&& 'settings_page_' . self::PAGE_SLUG === (string) $screen->id;
+	}
+
+	/**
+	 * Keep routine early reminders on the Settings page instead of every screen.
+	 *
+	 * @param array<string,mixed> $health           Current health state.
+	 * @param array<string,mixed> $notice           Normalized expiration notice.
+	 * @param bool                $is_settings_page Whether the Settings page is open.
+	 */
+	private static function should_render_global_notice( array $health, array $notice, bool $is_settings_page ): bool {
+		if ( $is_settings_page ) {
+			return false;
+		}
+
+		if ( ! empty( $health['needs_refresh'] ) ) {
+			return true;
+		}
+
+		return ! empty( $notice ) && 'error' === ( $notice['type'] ?? '' );
 	}
 
 	/**

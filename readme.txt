@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -53,6 +53,11 @@ in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.6.1 =
+* Kept routine 30-day expiration reminders on the plugin Settings page instead of displaying them throughout WordPress administration.
+* Preserved site-wide administrator alerts during the final seven days and whenever Meta rejects or invalidates the connection.
+* Removed the duplicate global alert from the plugin Settings page while retaining its full connection status and deadlines.
 
 = 1.6.0 =
 * Added a Natural / Fit Width image mode that preserves each image's original proportions without cropping.
