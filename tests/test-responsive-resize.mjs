@@ -16,6 +16,7 @@ function runResizeScenario(relativePath) {
   let cardWidth = 0;
   let configuredColumns = '1';
   let configuredPeek = '0.28';
+  let configuredFillPreviewWidth = 'off';
   let configuredShowArrows = 'on';
   let configuredGap = '16px';
   let appliedGap = 0;
@@ -151,6 +152,7 @@ function runResizeScenario(relativePath) {
         return {
           '--ko-divi-insta-graph-columns': configuredColumns,
           '--ko-divi-insta-graph-card-peek': configuredPeek,
+          '--ko-divi-insta-graph-fill-preview-width': configuredFillPreviewWidth,
           '--ko-divi-insta-graph-show-arrows': configuredShowArrows,
         }[name] ?? '';
       },
@@ -204,6 +206,29 @@ function runResizeScenario(relativePath) {
   const expectedWideWidth = (((rootWidth - 32) / 3) * 2.28) + 32;
   if (feedWidth <= 300 || Math.abs(feedWidth - expectedWideWidth) > 0.5) {
     throw new Error(`${relativePath} ignored Divi's responsive two-card preview: ${feedWidth}.`);
+  }
+
+  rootWidth = 472.5;
+  configuredColumns = '2';
+  configuredPeek = '0.35';
+  configuredFillPreviewWidth = 'on';
+  observerCallbacks[0]();
+
+  const expectedTwoCardFillWidth = (rootWidth - 32) / 2.35;
+  if (Math.abs(feedWidth - rootWidth) > 0.5
+    || Math.abs(cardWidth - expectedTwoCardFillWidth) > 0.5) {
+    throw new Error(`${relativePath} did not fill a two-card preview to the right edge.`);
+  }
+
+  rootWidth = 373.5;
+  configuredColumns = '1';
+  configuredPeek = '0.4';
+  observerCallbacks[0]();
+
+  const expectedOneCardFillWidth = (rootWidth - 16) / 1.4;
+  if (Math.abs(feedWidth - rootWidth) > 0.5
+    || Math.abs(cardWidth - expectedOneCardFillWidth) > 0.5) {
+    throw new Error(`${relativePath} did not fill a one-card preview to the right edge.`);
   }
 
   configuredShowArrows = 'off';

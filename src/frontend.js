@@ -17,7 +17,14 @@
     return Number.isFinite(parsed) ? Math.max(0, Math.min(0.5, parsed)) : 0.28;
   }
 
-  function clampHorizontalGap(value, availableWidth, feedWidth, fullCards, peek) {
+  function clampHorizontalGap(
+    value,
+    availableWidth,
+    feedWidth,
+    fullCards,
+    peek,
+    fillPreviewWidth
+  ) {
     var parsed = parseFloat(value);
     var requestedGap = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
     var gapSlots = peek > 0 ? fullCards : Math.max(0, fullCards - 1);
@@ -26,7 +33,7 @@
       return 0;
     }
 
-    var previewUsesFullGrid = peek > 0 && fullCards > 1;
+    var previewUsesFullGrid = !fillPreviewWidth && peek > 0 && fullCards > 1;
     var widthBasis = previewUsesFullGrid ? availableWidth : feedWidth;
     var cardSlots = previewUsesFullGrid ? fullCards + 1 : fullCards + peek;
     var maximumGap = Math.max(
@@ -112,6 +119,11 @@
         .trim()
         .toLowerCase()
     ) !== 'off';
+    var fillPreviewWidth = (
+      styles.getPropertyValue('--ko-divi-insta-graph-fill-preview-width')
+        .trim()
+        .toLowerCase()
+    ) === 'on';
     var fullCards = columns;
     var requestedGap = parseFloat(styles.columnGap || styles.gap) || 0;
     var availableWidth = Math.max(
@@ -120,7 +132,7 @@
     );
     var feedWidth = availableWidth;
 
-    if (fullCards === 1 && peek > 0) {
+    if (!fillPreviewWidth && fullCards === 1 && peek > 0) {
       feedWidth = Math.min(300, Math.max(0, availableWidth - 16));
     }
 
@@ -129,10 +141,11 @@
       availableWidth,
       feedWidth,
       fullCards,
-      peek
+      peek,
+      fillPreviewWidth
     );
 
-    if (fullCards > 1 && peek > 0) {
+    if (!fillPreviewWidth && fullCards > 1 && peek > 0) {
       var baseColumns = fullCards + 1;
       var baseCardWidth = Math.max(
         0,

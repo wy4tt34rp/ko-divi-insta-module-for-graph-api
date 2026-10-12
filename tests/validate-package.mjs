@@ -14,6 +14,7 @@ const legacyAttrs = JSON.parse(fs.readFileSync(
 const pluginPhp = fs.readFileSync(path.join(root, 'ko-divi-insta-module-for-graph-api.php'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const readme = fs.readFileSync(path.join(root, 'readme.txt'), 'utf8');
+const projectReadme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
 const adminPhp = fs.readFileSync(path.join(root, 'includes/class-ko-divi-insta-graph-admin.php'), 'utf8');
 const apiPhp = fs.readFileSync(path.join(root, 'includes/class-ko-divi-insta-graph-api.php'), 'utf8');
 const modulePhp = fs.readFileSync(
@@ -31,11 +32,11 @@ const adminCss = fs.readFileSync(
 const frontendSource = fs.readFileSync(path.join(root, 'src/frontend.js'), 'utf8');
 const builderSource = fs.readFileSync(path.join(root, 'src/index.jsx'), 'utf8');
 
-if (!pluginPhp.includes('Version:           1.7.0')
-  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.7.0'")
-  || packageJson.version !== '1.7.0'
-  || !readme.includes('Stable tag: 1.7.0')) {
-  throw new Error('Release version identifiers are not synchronized at 1.7.0.');
+if (!pluginPhp.includes('Version:           1.8.0')
+  || !pluginPhp.includes("KO_DIVI_INSTA_GRAPH_VERSION', '1.8.0'")
+  || packageJson.version !== '1.8.0'
+  || !readme.includes('Stable tag: 1.8.0')) {
+  throw new Error('Release version identifiers are not synchronized at 1.8.0.');
 }
 
 if (source.name !== 'ko/divi-insta-module-for-graph-api') {
@@ -86,6 +87,8 @@ const columnsDefault = source.attributes.layoutOptions.default.advanced.fullCard
 const peekDefault = source.attributes.layoutOptions.default.advanced.cardPeek;
 const columnsSetting = source.attributes.layoutOptions.settings.advanced.fullCards.item;
 const peekSetting = source.attributes.layoutOptions.settings.advanced.cardPeek.item;
+const fillPreviewDefault = source.attributes.layoutOptions.default.advanced.fillPreviewWidth;
+const fillPreviewSetting = source.attributes.layoutOptions.settings.advanced.fillPreviewWidth.item;
 const expectedColumns = {
   desktop: '2',
   widescreen: '3',
@@ -116,7 +119,13 @@ if (diviDevices.some(
   || peekSetting?.features?.responsive !== true
   || peekSetting?.component?.props?.min !== 0
   || peekSetting?.component?.props?.max !== 0.5
-  || peekSetting?.component?.props?.step !== 0.01) {
+  || peekSetting?.component?.props?.step !== 0.01
+  || JSON.stringify(Object.keys(fillPreviewDefault)) !== JSON.stringify(['desktop'])
+  || fillPreviewDefault?.desktop?.value !== 'off'
+  || fillPreviewSetting?.label !== 'Fill Width With Preview'
+  || fillPreviewSetting?.features?.responsive !== false
+  || fillPreviewSetting?.component?.props?.defaultValue !== 'off'
+  || !projectReadme.includes('Fill Width With Preview')) {
   throw new Error('The Divi-native responsive card layout settings are incomplete.');
 }
 
@@ -125,9 +134,11 @@ if (legacyAttrs?.layoutOptions?.advanced?.columns?.desktop?.value !== '3'
   || source.attributes.layoutOptions.settings.advanced.columns !== undefined
   || !modulePhp.includes('DEFAULT_FULL_CARDS')
   || !modulePhp.includes('DEFAULT_CARD_PEEK')
+  || !modulePhp.includes('DEFAULT_FILL_PREVIEW_WIDTH')
   || !modulePhp.includes('DEFAULT_SHOW_ARROWS')
   || !builderSource.includes('layoutDefaults.fullCards')
   || !builderSource.includes('layoutDefaults.cardPeek')
+  || !builderSource.includes('layoutDefaults.fillPreviewWidth')
   || !builderSource.includes('feedDefaults.showArrows')) {
   throw new Error('The v1.4.1 saved-module compatibility contract is incomplete.');
 }
@@ -290,6 +301,7 @@ if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || !pluginPhp.includes("wp_script_add_data(")
   || !modulePhp.includes('data-ko-divi-insta-carousel')
   || !modulePhp.includes('--ko-divi-insta-graph-card-peek')
+  || !modulePhp.includes('--ko-divi-insta-graph-fill-preview-width')
   || !modulePhp.includes('--ko-divi-insta-graph-show-arrows')
   || modulePhp.includes('responsive_toggle_values')
   || modulePhp.includes('data-ko-arrows-desktop')
@@ -298,15 +310,19 @@ if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || !modulePhp.includes('Previous Instagram post')
   || !modulePhp.includes('Next Instagram post')
   || !builderSource.includes('--ko-divi-insta-graph-card-peek')
+  || !builderSource.includes('--ko-divi-insta-graph-fill-preview-width')
   || !builderSource.includes('--ko-divi-insta-graph-show-arrows')
   || builderSource.includes('responsiveToggleValues')
   || builderSource.includes('data-ko-arrows-desktop')
   || !builderSource.includes('className="ko_divi_insta_graph__controls"')
   || !builder.includes('--ko-divi-insta-graph-card-peek')
+  || !builder.includes('--ko-divi-insta-graph-fill-preview-width')
   || !builder.includes('--ko-divi-insta-graph-show-arrows')
   || builder.includes('data-ko-arrows-desktop')
   || !frontendSource.includes("var CAROUSEL_SELECTOR = '[data-ko-divi-insta-carousel]'")
   || !frontendSource.includes('--ko-divi-insta-graph-card-peek')
+  || !frontendSource.includes('--ko-divi-insta-graph-fill-preview-width')
+  || !frontend.includes('--ko-divi-insta-graph-fill-preview-width')
   || !frontendSource.includes('--ko-divi-insta-graph-show-arrows')
   || frontendSource.includes("window.matchMedia('(max-width: 1384px)')")
   || frontendSource.includes("window.matchMedia('(max-width: 767px)')")
@@ -317,6 +333,7 @@ if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || !builderSource.includes('resizeObserver?.observe(carousel || feed)')
   || !layoutKeyBlock.includes('fullCards')
   || !layoutKeyBlock.includes('cardPeek')
+  || !layoutKeyBlock.includes('fillPreviewWidth')
   || !layoutKeyBlock.includes('horizontalGap')
   || !layoutKeyBlock.includes('showArrows')
   || !frontendSource.includes('baseCardWidth')
@@ -329,6 +346,7 @@ if (!pluginPhp.includes('ko-divi-insta-module-for-graph-api-frontend')
   || carouselCss.includes('@media (max-width: 1384px)')
   || !carouselCss.includes('--ko-divi-insta-graph-feed-width')
   || !carouselCss.includes('--ko-divi-insta-graph-card-peek: 0.28')
+  || !carouselCss.includes('--ko-divi-insta-graph-fill-preview-width: off')
   || !carouselCss.includes('--ko-divi-insta-graph-show-arrows: on')
   || carouselCss.includes('[data-ko-arrows-desktop="off"]')
   || !carouselCss.includes('[data-ko-columns="1"]')

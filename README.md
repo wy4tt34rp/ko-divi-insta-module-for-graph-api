@@ -17,6 +17,11 @@ The defaults show three complete cards at Widescreen and Ultra Wide, two cards
 plus a next-card preview from Tablet through Desktop, and one card plus a
 preview at Phone Wide and Phone.
 
+Fill Width With Preview is an optional, nonresponsive layout setting. When
+enabled, the complete cards and partial next-card preview occupy the full
+module width so the preview ends at the module's right edge. It defaults off
+to preserve the established compact preview geometry on existing modules.
+
 The carousel watches both its module container and the browser viewport, so it
 recalculates card widths when Divi switches between custom breakpoint previews
 or when a responsive column grows without reloading the page.

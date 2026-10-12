@@ -51,6 +51,13 @@ class Instagram_Feed_Module implements DependencyInterface {
 	);
 
 	/**
+	 * Keep the established compact preview geometry for upgraded modules.
+	 */
+	private const DEFAULT_FILL_PREVIEW_WIDTH = array(
+		'desktop' => array( 'value' => 'off' ),
+	);
+
+	/**
 	 * Arrow visibility inherits from one enabled desktop default.
 	 */
 	private const DEFAULT_SHOW_ARROWS = array(
@@ -130,6 +137,11 @@ class Instagram_Feed_Module implements DependencyInterface {
 				'attr'     => 'cardPeek',
 				'property' => '--ko-divi-insta-graph-card-peek',
 				'fallback' => self::DEFAULT_CARD_PEEK,
+			),
+			array(
+				'attr'     => 'fillPreviewWidth',
+				'property' => '--ko-divi-insta-graph-fill-preview-width',
+				'fallback' => self::DEFAULT_FILL_PREVIEW_WIDTH,
 			),
 			array( 'attr' => 'horizontalGap', 'property' => '--ko-divi-insta-graph-horizontal-gap' ),
 			array( 'attr' => 'verticalGap', 'property' => '--ko-divi-insta-graph-vertical-gap' ),

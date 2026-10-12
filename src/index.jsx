@@ -33,6 +33,7 @@ const clampHorizontalGap = (
   feedWidth,
   fullCards,
   peek,
+  fillPreviewWidth,
 ) => {
   const parsed = Number.parseFloat(value);
   const requestedGap = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
@@ -42,7 +43,7 @@ const clampHorizontalGap = (
     return 0;
   }
 
-  const previewUsesFullGrid = peek > 0 && fullCards > 1;
+  const previewUsesFullGrid = !fillPreviewWidth && peek > 0 && fullCards > 1;
   const widthBasis = previewUsesFullGrid ? availableWidth : feedWidth;
   const cardSlots = previewUsesFullGrid ? fullCards + 1 : fullCards + peek;
   const maximumGap = Math.max(
@@ -63,6 +64,11 @@ const InstagramFeedStyles = ({ attrs, elements, settings, mode, state, noStyleTa
   const layoutDefinitions = [
     ['fullCards', '--ko-divi-insta-graph-columns', layoutDefaults.fullCards],
     ['cardPeek', '--ko-divi-insta-graph-card-peek', layoutDefaults.cardPeek],
+    [
+      'fillPreviewWidth',
+      '--ko-divi-insta-graph-fill-preview-width',
+      layoutDefaults.fillPreviewWidth,
+    ],
     ['horizontalGap', '--ko-divi-insta-graph-horizontal-gap'],
     ['verticalGap', '--ko-divi-insta-graph-vertical-gap'],
     ['cardRadius', '--ko-divi-insta-graph-card-radius'],
@@ -201,13 +207,18 @@ const InstagramCarousel = ({
         .trim()
         .toLowerCase()
     ) !== 'off';
+    const fillPreviewWidth = (
+      styles.getPropertyValue('--ko-divi-insta-graph-fill-preview-width')
+        .trim()
+        .toLowerCase()
+    ) === 'on';
     const visibleCards = configuredColumns;
     const requestedGap = Number.parseFloat(styles.columnGap || styles.gap) || 0;
     const carousel = feed.closest('.ko_divi_insta_graph__carousel');
     const availableWidth = Math.max(0, carousel?.clientWidth || feed.clientWidth);
     let feedWidth = availableWidth;
 
-    if (visibleCards === 1 && peek > 0) {
+    if (!fillPreviewWidth && visibleCards === 1 && peek > 0) {
       feedWidth = Math.min(300, Math.max(0, availableWidth - 16));
     }
 
@@ -217,9 +228,10 @@ const InstagramCarousel = ({
       feedWidth,
       visibleCards,
       peek,
+      fillPreviewWidth,
     );
 
-    if (visibleCards > 1 && peek > 0) {
+    if (!fillPreviewWidth && visibleCards > 1 && peek > 0) {
       const baseColumns = visibleCards + 1;
       const baseCardWidth = Math.max(
         0,
@@ -473,6 +485,7 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
   const layoutKey = JSON.stringify({
     fullCards: attrs?.layoutOptions?.advanced?.fullCards ?? {},
     cardPeek: attrs?.layoutOptions?.advanced?.cardPeek ?? {},
+    fillPreviewWidth: attrs?.layoutOptions?.advanced?.fillPreviewWidth ?? {},
     horizontalGap: attrs?.layoutOptions?.advanced?.horizontalGap ?? {},
     imageFit: attrs?.layoutOptions?.advanced?.imageFit ?? {},
     showArrows: attrs?.feedOptions?.advanced?.showArrows ?? {},

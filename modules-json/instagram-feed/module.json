@@ -263,6 +263,11 @@
               "value": "0.28"
             }
           },
+          "fillPreviewWidth": {
+            "desktop": {
+              "value": "off"
+            }
+          },
           "horizontalGap": {
             "desktop": {
               "value": "24px"
@@ -360,6 +365,33 @@
                   "step": 0.01,
                   "allowedUnits": [],
                   "defaultUnit": ""
+                }
+              }
+            }
+          },
+          "fillPreviewWidth": {
+            "groupType": "group-item",
+            "item": {
+              "groupSlug": "designLayout",
+              "attrName": "layoutOptions.advanced.fillPreviewWidth",
+              "label": "Fill Width With Preview",
+              "description": "Expand the complete cards and partial next-card preview to the full module width. Leave off to preserve the compact preview layout.",
+              "priority": 25,
+              "render": true,
+              "features": {
+                "responsive": false,
+                "sticky": false,
+                "dynamicContent": false
+              },
+              "component": {
+                "name": "divi/toggle",
+                "type": "field",
+                "props": {
+                  "options": {
+                    "off": "off",
+                    "on": "on"
+                  },
+                  "defaultValue": "off"
                 }
               }
             }

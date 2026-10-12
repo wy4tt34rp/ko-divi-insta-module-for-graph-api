@@ -1,6 +1,7 @@
 .ko_divi_insta_graph {
 	--ko-divi-insta-graph-columns: 2;
 	--ko-divi-insta-graph-card-peek: 0.28;
+	--ko-divi-insta-graph-fill-preview-width: off;
 	--ko-divi-insta-graph-show-arrows: on;
 	--ko-divi-insta-graph-horizontal-gap: 24px;
 	--ko-divi-insta-graph-vertical-gap: 24px;
