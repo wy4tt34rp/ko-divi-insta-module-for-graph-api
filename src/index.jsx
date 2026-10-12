@@ -158,6 +158,7 @@ const InstagramCarousel = ({
   ariaLabel,
   aspectRatio,
   id,
+  imageFit,
   items,
   layoutKey,
   openNewTab,
@@ -397,7 +398,7 @@ const InstagramCarousel = ({
       <div
         ref={feedRef}
         id={feedId}
-        className={`ko_divi_insta_graph__feed ko_divi_insta_graph__feed--${aspectRatio}`}
+        className={`ko_divi_insta_graph__feed ko_divi_insta_graph__feed--${aspectRatio} ko_divi_insta_graph__feed--fit-${imageFit}`}
         role="list"
         tabIndex="0"
         onBlur={() => window.requestAnimationFrame(syncIndex)}
@@ -473,6 +474,7 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
     fullCards: attrs?.layoutOptions?.advanced?.fullCards ?? {},
     cardPeek: attrs?.layoutOptions?.advanced?.cardPeek ?? {},
     horizontalGap: attrs?.layoutOptions?.advanced?.horizontalGap ?? {},
+    imageFit: attrs?.layoutOptions?.advanced?.imageFit ?? {},
     showArrows: attrs?.feedOptions?.advanced?.showArrows ?? {},
   });
   const ariaLabel = settingValue(
@@ -484,6 +486,9 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
   const requestedRatio = settingValue(attrs, 'layoutOptions', 'aspectRatio', 'portrait');
   const validRatios = ['portrait', 'four-five', 'square', 'landscape', 'natural'];
   const aspectRatio = validRatios.includes(requestedRatio) ? requestedRatio : 'portrait';
+  const requestedImageFit = settingValue(attrs, 'layoutOptions', 'imageFit', 'cover');
+  const validImageFits = ['cover', 'contain'];
+  const imageFit = validImageFits.includes(requestedImageFit) ? requestedImageFit : 'cover';
   const { fetch, response, isLoading } = useFetch([]);
   const abortRef = useRef();
   const [requestFailed, setRequestFailed] = useState(false);
@@ -539,6 +544,7 @@ const InstagramFeedEdit = ({ attrs, elements, id, name }) => {
           ariaLabel={ariaLabel}
           aspectRatio={aspectRatio}
           id={id}
+          imageFit={imageFit}
           items={items.slice(0, postCount)}
           layoutKey={layoutKey}
           openNewTab={openNewTab}

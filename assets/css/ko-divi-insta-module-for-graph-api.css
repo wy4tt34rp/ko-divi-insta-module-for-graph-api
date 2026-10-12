@@ -104,6 +104,10 @@
 	object-fit: contain;
 }
 
+.ko_divi_insta_graph__feed--fit-contain:not(.ko_divi_insta_graph__feed--natural) .ko_divi_insta_graph__media img {
+	object-fit: contain;
+}
+
 .ko_divi_insta_graph__card:hover .ko_divi_insta_graph__media img,
 .ko_divi_insta_graph__card:focus-visible .ko_divi_insta_graph__media img {
 	transform: scale(1.02);
@@ -111,6 +115,11 @@
 
 .ko_divi_insta_graph__feed--natural .ko_divi_insta_graph__card:hover .ko_divi_insta_graph__media img,
 .ko_divi_insta_graph__feed--natural .ko_divi_insta_graph__card:focus-visible .ko_divi_insta_graph__media img {
+	transform: none;
+}
+
+.ko_divi_insta_graph__feed--fit-contain .ko_divi_insta_graph__card:hover .ko_divi_insta_graph__media img,
+.ko_divi_insta_graph__feed--fit-contain .ko_divi_insta_graph__card:focus-visible .ko_divi_insta_graph__media img {
 	transform: none;
 }
 

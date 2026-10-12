@@ -368,6 +368,13 @@ class Instagram_Feed_Module implements DependencyInterface {
 		);
 		$ratios        = array( 'portrait', 'four-five', 'square', 'landscape', 'natural' );
 		$aspect_ratio  = in_array( $aspect_ratio, $ratios, true ) ? $aspect_ratio : 'portrait';
+		$image_fit     = self::desktop_value(
+			$attrs,
+			array( 'layoutOptions', 'advanced', 'imageFit' ),
+			'cover'
+		);
+		$image_fits    = array( 'cover', 'contain' );
+		$image_fit     = in_array( $image_fit, $image_fits, true ) ? $image_fit : 'cover';
 
 		$result = Instagram_API::get_feed( $post_count );
 		$items  = ! is_wp_error( $result ) && isset( $result['items'] ) && is_array( $result['items'] )
@@ -420,10 +427,11 @@ class Instagram_Feed_Module implements DependencyInterface {
 		);
 
 		return sprintf(
-			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%2$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%3$s" role="list" tabindex="0">%4$s</div>%5$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
+			'<div class="ko_divi_insta_graph__carousel" data-ko-divi-insta-carousel role="region" aria-roledescription="carousel" aria-label="%1$s"><div id="%2$s" class="ko_divi_insta_graph__feed ko_divi_insta_graph__feed--%3$s ko_divi_insta_graph__feed--fit-%4$s" role="list" tabindex="0">%5$s</div>%6$s<p class="ko_divi_insta_graph__status" aria-live="polite" aria-atomic="true"></p></div>',
 			esc_attr( $aria_label ),
 			esc_attr( $feed_id ),
 			esc_attr( $aspect_ratio ),
+			esc_attr( $image_fit ),
 			$cards,
 			$controls
 		);

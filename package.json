@@ -1,6 +1,6 @@
 {
   "name": "ko-divi-insta-module-for-graph-api",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "private": true,
   "description": "Native Divi 5 Instagram feed module using secure server-side Meta Graph API access.",
   "author": "KO",
@@ -11,7 +11,7 @@
   "scripts": {
     "sync-metadata": "node scripts/sync-metadata.mjs",
     "build": "node scripts/sync-metadata.mjs && NODE_ENV=production webpack --config webpack.config.js",
-    "validate": "node tests/validate-package.mjs && node tests/test-responsive-resize.mjs && php tests/test-responsive-arrows.php && php tests/test-natural-media.php && php tests/test-admin-notice-scope.php"
+    "validate": "node tests/validate-package.mjs && node tests/test-responsive-resize.mjs && php tests/test-responsive-arrows.php && php tests/test-natural-media.php && php tests/test-media-fit.php && php tests/test-admin-notice-scope.php"
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",

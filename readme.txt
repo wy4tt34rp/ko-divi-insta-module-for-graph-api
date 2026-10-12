@@ -3,7 +3,7 @@ Contributors: ko
 Tags: divi, divi 5, instagram
 Requires at least: 6.8
 Requires PHP: 7.4
-Stable tag: 1.6.1
+Stable tag: 1.7.0
 License: GPLv2 or later
 
 A native Divi 5 Instagram feed module using secure server-side Meta Graph API access.
@@ -53,6 +53,12 @@ in WordPress options. The plugin ships without an account ID or token.
 An option-stored fallback token can be removed explicitly from the same screen.
 
 == Changelog ==
+
+= 1.7.0 =
+* Added an Image Fit control for fixed-ratio cards with Crop to Fill and Fit Entire Image options.
+* Kept Crop to Fill as the upgrade-safe default for existing modules.
+* Allowed horizontal posts to remain fully visible inside consistent card frames without changing carousel navigation or responsive sizing.
+* Disabled image zoom in Fit Entire Image mode so image edges remain visible on hover and keyboard focus.
 
 = 1.6.1 =
 * Kept routine 30-day expiration reminders on the plugin Settings page instead of displaying them throughout WordPress administration.

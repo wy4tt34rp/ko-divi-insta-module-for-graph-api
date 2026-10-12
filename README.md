@@ -26,6 +26,13 @@ mode that displays each image at the card width and its original proportional
 height without cropping. The existing fixed-ratio crop modes remain available,
 and Portrait 3:4 remains the upgrade-safe default.
 
+Image Fit independently controls fixed-ratio cards. Crop to Fill preserves the
+existing edge-to-edge crop and remains the upgrade-safe default. Fit Entire
+Image keeps a consistent card frame while showing a complete portrait, square,
+or horizontal image against the card background. Image zoom is disabled in
+Fit Entire Image mode so the image stays fully visible on hover and keyboard
+focus.
+
 ## Token lifecycle
 
 Meta controls token lifetimes. The Settings screen includes a guided workflow

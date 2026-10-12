@@ -300,6 +300,11 @@
             "desktop": {
               "value": "portrait"
             }
+          },
+          "imageFit": {
+            "desktop": {
+              "value": "cover"
+            }
           }
         }
       },
@@ -488,6 +493,37 @@
                     }
                   },
                   "defaultValue": "portrait"
+                }
+              }
+            }
+          },
+          "imageFit": {
+            "groupType": "group-item",
+            "item": {
+              "groupSlug": "designLayout",
+              "attrName": "layoutOptions.advanced.imageFit",
+              "label": "Image Fit",
+              "description": "For fixed card ratios, crop images to fill the frame or fit the entire image inside it. Natural / Fit Width always shows original proportions.",
+              "priority": 70,
+              "render": true,
+              "features": {
+                "responsive": false,
+                "sticky": false,
+                "dynamicContent": false
+              },
+              "component": {
+                "name": "divi/select",
+                "type": "field",
+                "props": {
+                  "options": {
+                    "cover": {
+                      "label": "Crop to Fill"
+                    },
+                    "contain": {
+                      "label": "Fit Entire Image"
+                    }
+                  },
+                  "defaultValue": "cover"
                 }
               }
             }
